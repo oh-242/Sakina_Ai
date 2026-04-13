@@ -59,6 +59,32 @@ public class AuthService {
         );
     }
 
+    @Transactional
+    public AuthResponse createAdmin(String username, String password, String email, String name) {
+        if (userRepository.existsByUsername(username)) {
+            throw new IllegalArgumentException("Username already in use");
+        }
+
+        User user = User.builder()
+            .name(name)
+            .username(username)
+            .email(email != null && !email.isBlank() ? email : "admin@sakina.ai")
+            .password(passwordEncoder.encode(password))
+            .role(UserRole.ADMIN)
+            .build();
+
+        user = userRepository.save(user);
+
+        return new AuthResponse(
+            user.getId(),
+            user.getEmail(),
+            user.getName(),
+            user.getUsername(),
+            user.getRole().name(),
+            "Admin created"
+        );
+    }
+
     public AuthResponse login(LoginRequest request, HttpServletRequest httpRequest) {
         Authentication authentication = authenticationManager.authenticate(
             new UsernamePasswordAuthenticationToken(
