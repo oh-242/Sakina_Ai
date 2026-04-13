@@ -1,0 +1,91 @@
+package org.sakinaai.sakina_ai.service;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import lombok.RequiredArgsConstructor;
+import org.sakinaai.sakina_ai.model.payload.request.LoginRequest;
+import org.sakinaai.sakina_ai.model.payload.request.RegisterRequest;
+import org.sakinaai.sakina_ai.model.payload.response.AuthResponse;
+import org.sakinaai.sakina_ai.security.model.User;
+import org.sakinaai.sakina_ai.security.model.UserRole;
+import org.sakinaai.sakina_ai.security.repository.UserRepository;
+import org.sakinaai.sakina_ai.security.service.UserDetailsImpl;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class AuthService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
+
+    @Transactional
+    public AuthResponse register(RegisterRequest request) {
+        if (userRepository.existsByUsername(request.username())) {
+            throw new IllegalArgumentException("Username already in use");
+        }
+
+        if (userRepository.existsByEmail(request.email())) {
+            throw new IllegalArgumentException("Email already in use");
+        }
+
+        User user = User.builder()
+            .name(request.name())
+            .username(request.username())
+            .email(request.email())
+            .password(passwordEncoder.encode(request.password()))
+            .role(UserRole.STUDENT)
+            .build();
+
+        user = userRepository.save(user);
+
+        return new AuthResponse(
+            user.getId(),
+            user.getEmail(),
+            user.getName(),
+            user.getUsername(),
+            user.getRole().name(),
+            "Registration successful"
+        );
+    }
+
+    public AuthResponse login(LoginRequest request, HttpServletRequest httpRequest) {
+        Authentication authentication = authenticationManager.authenticate(
+            new UsernamePasswordAuthenticationToken(
+                request.username(),
+                request.password()
+            )
+        );
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        HttpSession session = httpRequest.getSession(true);
+        session.setAttribute("SPRING_SECURITY_CONTEXT", SecurityContextHolder.getContext());
+
+        UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
+
+        return new AuthResponse(
+            userDetails.getId(),
+            userDetails.getEmail(),
+            userDetails.getName(),
+            userDetails.getUsername(),
+            userDetails.getAuthorities().iterator().next().getAuthority().replace("ROLE_", ""),
+            "Login successful"
+        );
+    }
+
+    public void logout(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+        SecurityContextHolder.clearContext();
+    }
+}
