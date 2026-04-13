@@ -1,8 +1,8 @@
 package org.sakinaai.sakina_ai.security.service;
 
 import lombok.Getter;
+import lombok.Setter;
 import org.sakinaai.sakina_ai.security.model.User;
-import org.sakinaai.sakina_ai.security.model.UserRole;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -18,34 +18,62 @@ public class UserDetailsImpl implements UserDetails {
     private final String username;
     private final String email;
     private final String name;
-    private final String password;
     private final Collection<? extends GrantedAuthority> authorities;
     private final boolean enabled;
 
-    private UserDetailsImpl(UUID id, String username, String email, String name, String password, UserRole role, boolean enabled) {
+    @Setter
+    private String password; // For encryption/decryption (only in memory)
+
+    @Setter
+    private MetricsDataHolder metricsData; // Decrypted metrics cached in session
+
+    private UserDetailsImpl(UUID id, String username, String email, String name, Collection<? extends GrantedAuthority> authorities, boolean enabled) {
         this.id = id;
         this.username = username;
         this.email = email;
         this.name = name;
-        this.password = password;
-        this.authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
+        this.authorities = authorities;
         this.enabled = enabled;
     }
 
     public static UserDetailsImpl build(User user) {
+        Collection<GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
         return new UserDetailsImpl(
             user.getId(),
             user.getUsername(),
             user.getEmail(),
             user.getName(),
-            user.getPassword(),
-            user.getRole(),
+            authorities,
             true
         );
     }
 
     @Override
+    public String getPassword() {
+        return password;
+    }
+
+    @Override
     public boolean isEnabled() {
         return enabled;
+    }
+
+    @Getter
+    @Setter
+    public static class MetricsDataHolder {
+        private Integer creditHours;
+        private Double gpa;
+        private Double blackboardPerformance;
+        private Integer absences;
+        private Double sleepDuration;
+        private Double sleepQuality;
+        private Double heartRateFluctuations;
+        private Double physicalActivity;
+        private Double screenTime;
+        private Double negativePhoneUsage;
+        private Double commuteHoursPerWeek;
+        private String employmentStatus;
+        private Double workHoursOutsideSchool;
+        private Integer stressResilience;
     }
 }

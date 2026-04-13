@@ -18,6 +18,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -25,6 +27,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
+    private final UserMetricsService userMetricsService;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -70,6 +73,8 @@ public class AuthService {
         session.setAttribute("SPRING_SECURITY_CONTEXT", SecurityContextHolder.getContext());
 
         UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
+        userDetails.setPassword(request.password());
+        userMetricsService.loadMetricsIntoSession(userDetails, request.password());
 
         return new AuthResponse(
             userDetails.getId(),
@@ -87,5 +92,13 @@ public class AuthService {
             session.invalidate();
         }
         SecurityContextHolder.clearContext();
+    }
+
+    @Transactional
+    public void updatePassword(UUID userId, String newPassword) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
     }
 }
