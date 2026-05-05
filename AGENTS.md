@@ -44,21 +44,31 @@ Sakina AI is a Spring Boot backend API for an AI digital twin that tracks studen
 
 ## Code Style Guidelines
 
-### Package Structure (Package by Layer)
+### Package Structure (Package by Feature)
 
 ```
 org.sakinaai.sakina_ai/
-├── security/           # Security config, models, repositories, services
-│   ├── config/         # Security configuration
-│   ├── model/         # User, UserMetrics, UserRole
-│   ├── repository/     # UserRepository, UserMetricsRepository
-│   └── service/       # UserDetailsImpl, CustomUserDetailsService, EncryptionUtil
-├── model/payload/
-│   ├── request/        # Request DTOs (records)
-│   └── response/       # Response DTOs (records)
-├── service/            # Business logic (AuthService, UserMetricsService)
-├── controller/         # REST controllers (AuthController, MetricsController)
-└── exception/          # GlobalExceptionHandler
+├── auth/                          # Authentication & user management feature
+│   ├── controller/                # AuthController
+│   ├── service/                   # AuthService, CustomUserDetailsService
+│   ├── model/                     # User, UserRole, UserDetailsImpl
+│   ├── repository/                # UserRepository
+│   └── dto/
+│       ├── request/               # LoginRequest, RegisterRequest, ChangePasswordRequest
+│       └── response/              # AuthResponse
+├── metrics/                       # Encrypted metrics vault feature
+│   ├── controller/                # MetricsController
+│   ├── service/                   # UserMetricsService
+│   ├── model/                     # UserMetrics
+│   ├── repository/                # UserMetricsRepository
+│   ├── encryption/                # EncryptionUtil
+│   └── dto/
+│       ├── request/               # MetricsRequest
+│       └── response/              # MetricsResponse
+└── common/                        # Cross-cutting concerns
+    ├── config/                    # SecurityConfig, DataSeeder
+    ├── exception/                 # GlobalExceptionHandler
+    └── dto/                       # ErrorResponse
 ```
 
 ### Naming Conventions
@@ -189,7 +199,7 @@ public class GlobalExceptionHandler {
 
 - **Algorithm**: AES-256-GCM (authenticated encryption)
 - **Key Derivation**: PBKDF2WithHmacSHA256, 65536 iterations, 256-bit key
-- **Salt**: 16 bytes random, stored per user in DB
+- **Salt**: 16 bytes random, embedded in the encrypted ciphertext blob (AES-GCM)
 - Password-derived key: Never stored, only in memory during session
 - Password change: Re-encrypts all metrics with new password
 
@@ -197,12 +207,12 @@ public class GlobalExceptionHandler {
 
 ## Important Notes
 
-1. **No Pre-existing Tests**: The codebase currently has no unit tests. When writing tests, follow the Given-When-Then convention with AssertJ.
+1. **Tests**: A basic `SakinaAiApplicationTests` context-load test exists. H2 test configuration is in `src/test/resources/application-test.properties`. When writing tests, follow the Given-When-Then convention with AssertJ.
 
 2. **Session-based Auth**: This project uses session-based authentication (not JWT). CSRF protection is enabled.
 
 3. **Lombok Requirements**: The project uses Lombok extensively. Ensure your IDE has Lombok annotation processing enabled.
 
-4. **Database**: Currently uses H2 for testing. Configure MySQL in `application.properties` for production.
+4. **Database**: Configure MySQL in `application.properties` for production. H2 is used for tests.
 
-5. **API Documentation**: Swagger UI available at `/swagger-ui.html` when running.
+5. **API Documentation**: Springdoc OpenAPI is included, but **note**: Springdoc v2.x is not yet fully compatible with Spring Boot 4.x (Jackson 3.x). This may cause runtime issues. Swagger UI would normally be available at `/swagger-ui.html` when running if using a compatible version.
