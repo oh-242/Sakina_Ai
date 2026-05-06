@@ -1,6 +1,9 @@
 package org.sakinaai.sakina_ai.metrics.dto.response;
 
+import org.sakinaai.sakina_ai.metrics.dto.TaskItem;
+
 import java.time.LocalDateTime;
+import java.util.List;
 
 public record MetricsResponse(
     MetricsData metrics,
@@ -24,6 +27,8 @@ public record MetricsResponse(
         Double commuteHoursPerWeek,
         String employmentStatus,
         Double workHoursOutsideSchool,
-        Integer stressResilience
+        Integer stressResilience,
+        // Tasks
+        List<TaskItem> tasks
     ) {}
 }

@@ -9,6 +9,7 @@ import org.sakinaai.sakina_ai.auth.dto.response.AuthResponse;
 import org.sakinaai.sakina_ai.auth.model.User;
 import org.sakinaai.sakina_ai.auth.model.UserDetailsImpl;
 import org.sakinaai.sakina_ai.auth.model.UserRole;
+import org.sakinaai.sakina_ai.auth.model.UserSex;
 import org.sakinaai.sakina_ai.auth.repository.UserRepository;
 import org.sakinaai.sakina_ai.metrics.service.UserMetricsService;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -19,6 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Service
@@ -45,6 +47,8 @@ public class AuthService {
             .username(request.username())
             .email(request.email())
             .password(passwordEncoder.encode(request.password()))
+            .birthdate(request.birthdate())
+            .sex(request.sex())
             .role(UserRole.STUDENT)
             .build();
 
@@ -55,6 +59,8 @@ public class AuthService {
             user.getEmail(),
             user.getName(),
             user.getUsername(),
+            user.getBirthdate(),
+            user.getSex(),
             user.getRole().name(),
             "Registration successful"
         );
@@ -71,6 +77,8 @@ public class AuthService {
             .username(username)
             .email(email != null && !email.isBlank() ? email : "admin@sakina.ai")
             .password(passwordEncoder.encode(password))
+            .birthdate(LocalDate.of(1990, 1, 1))
+            .sex(UserSex.MALE)
             .role(UserRole.ADMIN)
             .build();
 
@@ -81,6 +89,8 @@ public class AuthService {
             user.getEmail(),
             user.getName(),
             user.getUsername(),
+            user.getBirthdate(),
+            user.getSex(),
             user.getRole().name(),
             "Admin created"
         );
@@ -108,6 +118,8 @@ public class AuthService {
             userDetails.getEmail(),
             userDetails.getName(),
             userDetails.getUsername(),
+            userDetails.getBirthdate(),
+            userDetails.getSex(),
             userDetails.getAuthorities().iterator().next().getAuthority().replace("ROLE_", ""),
             "Login successful"
         );

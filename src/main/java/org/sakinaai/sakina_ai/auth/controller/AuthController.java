@@ -54,6 +54,8 @@ public class AuthController {
             userDetails.getEmail(),
             userDetails.getName(),
             userDetails.getUsername(),
+            userDetails.getBirthdate(),
+            userDetails.getSex(),
             userDetails.getAuthorities().iterator().next().getAuthority().replace("ROLE_", ""),
             "Current user info"
         ));

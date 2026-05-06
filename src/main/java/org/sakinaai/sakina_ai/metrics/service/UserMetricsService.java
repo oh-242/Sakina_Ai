@@ -34,7 +34,7 @@ public class UserMetricsService {
 
     @Transactional
     public MetricsResponse updateMetrics(MetricsRequest request, UserDetailsImpl userDetails, String password) {
-        UserDetailsImpl.MetricsDataHolder metricsData = toMetricsHolder(request);
+        UserDetailsImpl.MetricsDataHolder metricsData = toMetricsHolder(request, userDetails.getMetricsData());
         userDetails.setMetricsData(metricsData);
 
         String jsonMetrics;
@@ -70,6 +70,42 @@ public class UserMetricsService {
                 .build();
             userMetrics = userMetricsRepository.save(userMetrics);
             return toMetricsResponse(metricsData, userMetrics.getLastUpdated());
+        }
+    }
+
+    @Transactional
+    public void saveMetricsDataHolder(UserDetailsImpl userDetails, String password) {
+        UserDetailsImpl.MetricsDataHolder metricsData = userDetails.getMetricsData();
+        if (metricsData == null) {
+            return;
+        }
+
+        String jsonMetrics;
+        try {
+            jsonMetrics = objectMapper.writeValueAsString(metricsData);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Failed to serialize metrics data", e);
+        }
+
+        String encryptedData;
+        Optional<UserMetrics> existingMetrics = userMetricsRepository.findByUserId(userDetails.getId());
+
+        try {
+            encryptedData = encryptionUtil.encrypt(jsonMetrics, password);
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to encrypt metrics data", e);
+        }
+
+        if (existingMetrics.isPresent()) {
+            UserMetrics userMetrics = existingMetrics.get();
+            userMetrics.setEncryptedData(encryptedData);
+            userMetricsRepository.save(userMetrics);
+        } else {
+            UserMetrics userMetrics = UserMetrics.builder()
+                .userId(userDetails.getId())
+                .encryptedData(encryptedData)
+                .build();
+            userMetricsRepository.save(userMetrics);
         }
     }
 
@@ -135,14 +171,15 @@ public class UserMetricsService {
                 metricsData.getCommuteHoursPerWeek(),
                 metricsData.getEmploymentStatus(),
                 metricsData.getWorkHoursOutsideSchool(),
-                metricsData.getStressResilience()
+                metricsData.getStressResilience(),
+                metricsData.getTasks()
             ),
             lastUpdated
         );
     }
 
-    private UserDetailsImpl.MetricsDataHolder toMetricsHolder(MetricsRequest request) {
-        UserDetailsImpl.MetricsDataHolder holder = new UserDetailsImpl.MetricsDataHolder();
+    private UserDetailsImpl.MetricsDataHolder toMetricsHolder(MetricsRequest request, UserDetailsImpl.MetricsDataHolder existing) {
+        UserDetailsImpl.MetricsDataHolder holder = existing != null ? existing : new UserDetailsImpl.MetricsDataHolder();
         holder.setCreditHours(request.creditHours());
         holder.setGpa(request.gpa());
         holder.setBlackboardPerformance(request.blackboardPerformance());
@@ -157,6 +194,9 @@ public class UserMetricsService {
         holder.setEmploymentStatus(request.employmentStatus());
         holder.setWorkHoursOutsideSchool(request.workHoursOutsideSchool());
         holder.setStressResilience(request.stressResilience());
+        if (request.tasks() != null) {
+            holder.setTasks(request.tasks());
+        }
         return holder;
     }
 }

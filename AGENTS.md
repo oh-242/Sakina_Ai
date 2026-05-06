@@ -57,14 +57,15 @@ org.sakinaai.sakina_ai/
 │       ├── request/               # LoginRequest, RegisterRequest, ChangePasswordRequest
 │       └── response/              # AuthResponse
 ├── metrics/                       # Encrypted metrics vault feature
-│   ├── controller/                # MetricsController
-│   ├── service/                   # UserMetricsService
+│   ├── controller/                # MetricsController, TaskController
+│   ├── service/                   # UserMetricsService, TaskService
 │   ├── model/                     # UserMetrics
 │   ├── repository/                # UserMetricsRepository
 │   ├── encryption/                # EncryptionUtil
 │   └── dto/
 │       ├── request/               # MetricsRequest
 │       └── response/              # MetricsResponse
+│       └── TaskItem.java          # Task record for vault tasks
 └── common/                        # Cross-cutting concerns
     ├── config/                    # SecurityConfig, DataSeeder
     ├── exception/                 # GlobalExceptionHandler
@@ -202,6 +203,43 @@ public class GlobalExceptionHandler {
 - **Salt**: 16 bytes random, embedded in the encrypted ciphertext blob (AES-GCM)
 - Password-derived key: Never stored, only in memory during session
 - Password change: Re-encrypts all metrics with new password
+
+---
+
+## API Endpoints
+
+### Auth (`/api/auth`)
+- `POST /register` — Register new user (requires birthdate, sex)
+- `POST /login` — Login
+- `POST /logout` — Logout
+- `GET /me` — Get current user info
+- `POST /change-password` — Change password
+
+### Metrics (`/api/metrics`)
+- `GET /` — Get decrypted metrics
+- `PUT /` — Update metrics (also updates task list if provided)
+
+### Tasks (`/api/tasks`)
+- `GET /` — List all tasks
+- `POST /` — Add a task (generates UUID if not provided)
+- `PUT /{taskId}` — Update a task
+- `DELETE /{taskId}` — Delete a task
+- `PATCH /{taskId}/complete` — Toggle completion status
+
+---
+
+## Health App / Smartwatch Integration
+
+**Architecture**: Frontend retrieves data from Health Connect (Android) / HealthKit (iOS), then POSTs it to `/api/metrics`.
+
+**Why not backend-direct?**
+- Google Fit API is deprecated
+- Samsung Health SDK requires partner approval
+- Apple HealthKit has **no server-side API**
+- Health Connect (Android) and HealthKit (iOS) are the unified modern APIs
+- User consent is explicit per-app, no server-side OAuth token management
+
+**Implementation**: The mobile app reads steps, heart rate, sleep, etc. from the platform health layer and sends it as part of `MetricsRequest`.
 
 ---
 

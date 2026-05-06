@@ -1,8 +1,12 @@
 package org.sakinaai.sakina_ai.metrics.dto.request;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import org.sakinaai.sakina_ai.metrics.dto.TaskItem;
+
+import java.util.List;
 
 public record MetricsRequest(
     // Academic
@@ -22,5 +26,7 @@ public record MetricsRequest(
     @NotNull @Min(0) @Max(168) Double commuteHoursPerWeek,
     @NotNull String employmentStatus,
     @NotNull @Min(0) @Max(168) Double workHoursOutsideSchool,
-    @NotNull @Min(1) @Max(5) Integer stressResilience
+    @NotNull @Min(1) @Max(5) Integer stressResilience,
+    // Tasks
+    @Valid List<TaskItem> tasks
 ) {}
