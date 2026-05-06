@@ -1,6 +1,10 @@
 package org.sakinaai.sakina_ai.ai.service;
 
-import lombok.RequiredArgsConstructor;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import lombok.extern.slf4j.Slf4j;
+import org.sakinaai.sakina_ai.ai.client.OpenCodeZenClient;
 import org.sakinaai.sakina_ai.ai.dto.response.ConflictZoneResponse;
 import org.sakinaai.sakina_ai.auth.model.UserDetailsImpl;
 import org.sakinaai.sakina_ai.metrics.dto.TaskItem;
@@ -13,9 +17,58 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
-@RequiredArgsConstructor
 public class ConflictZoneService {
+
+    private static final String SYSTEM_PROMPT = """
+        You are Sakina AI, a mental health conflict zone detection engine for students.
+        Your task is to analyze a student's metrics and identify conflict zones where multiple
+        factors combine to elevate burnout risk.
+
+        The metrics JSON contains these fields:
+        - creditHours: Course load (0-30)
+        - gpa: Grade point average (0-4)
+        - blackboardPerformance: LMS engagement (0-1)
+        - absences: Number of absences
+        - sleepDuration: Average sleep per night in hours (0-24)
+        - sleepQuality: Self-rated sleep quality (0-10)
+        - heartRateFluctuations: Heart rate variability indicator
+        - physicalActivity: Activity level (0-1)
+        - screenTime: Daily screen time in hours (0-24)
+        - negativePhoneUsage: Daily negative phone interaction hours (0-24)
+        - commuteHoursPerWeek: Weekly commute hours
+        - employmentStatus: Employment status string
+        - workHoursOutsideSchool: Weekly work hours outside school
+        - stressResilience: Self-rated resilience (1-5, higher is better)
+        - tasks: Array of {id, title, description, deadline, completed}
+
+        Return ONLY a valid JSON object exactly matching this structure:
+        {
+          "zones": [
+            {
+              "id": "generate-a-uuid-string",
+              "title": "Short Descriptive Name",
+              "description": "2-3 sentence explanation of the conflict",
+              "category": "ACADEMIC|HEALTH|DIGITAL|WORK_LIFE",
+              "severity": "LOW|MODERATE|HIGH|CRITICAL",
+              "affectedMetrics": ["metricFieldName1", "metricFieldName2"],
+              "involvedTasks": ["task-uuid-or-empty-list"]
+            }
+          ],
+          "generatedAt": "2026-05-06T12:00:00"
+        }
+
+        IMPORTANT: Only include zones that actually apply based on the data. Do not
+        fabricate issues that don't exist. If no conflicts are found, return empty zones array.
+        """;
+
+    private final OpenCodeZenClient zenClient;
+    private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+
+    public ConflictZoneService(OpenCodeZenClient zenClient) {
+        this.zenClient = zenClient;
+    }
 
     public ConflictZoneResponse analyze(UserDetailsImpl userDetails) {
         UserDetailsImpl.MetricsDataHolder m = userDetails.getMetricsData();
@@ -23,6 +76,17 @@ public class ConflictZoneService {
             return null;
         }
 
+        try {
+            String prompt = buildConflictZonePrompt(m);
+            ConflictZoneResponse aiResponse = zenClient.complete(SYSTEM_PROMPT, prompt, ConflictZoneResponse.class);
+            return new ConflictZoneResponse(aiResponse.zones(), LocalDateTime.now());
+        } catch (Exception e) {
+            log.warn("AI conflict zone analysis failed, falling back to rules", e);
+            return analyzeWithRules(m);
+        }
+    }
+
+    private ConflictZoneResponse analyzeWithRules(UserDetailsImpl.MetricsDataHolder m) {
         List<ConflictZoneResponse.ConflictZone> zones = new ArrayList<>();
         List<TaskItem> tasks = m.getTasks() != null ? m.getTasks() : List.of();
 
@@ -34,6 +98,14 @@ public class ConflictZoneService {
         detectStressCascade(m, zones);
 
         return new ConflictZoneResponse(zones, LocalDateTime.now());
+    }
+
+    private String buildConflictZonePrompt(UserDetailsImpl.MetricsDataHolder m) {
+        try {
+            return objectMapper.writeValueAsString(m);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Failed to serialize metrics for AI prompt", e);
+        }
     }
 
     private void detectSleepVsDeadlines(UserDetailsImpl.MetricsDataHolder m, List<TaskItem> tasks,

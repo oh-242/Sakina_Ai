@@ -1,6 +1,10 @@
 package org.sakinaai.sakina_ai.ai.service;
 
-import lombok.RequiredArgsConstructor;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import lombok.extern.slf4j.Slf4j;
+import org.sakinaai.sakina_ai.ai.client.OpenCodeZenClient;
 import org.sakinaai.sakina_ai.ai.dto.response.ConflictZoneResponse;
 import org.sakinaai.sakina_ai.ai.dto.response.EnvironmentalInfluenceResponse;
 import org.sakinaai.sakina_ai.ai.dto.response.RecommendationResponse;
@@ -11,12 +15,45 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
-@RequiredArgsConstructor
 public class RecommendationService {
+
+    private static final String SYSTEM_PROMPT = """
+        You are Sakina AI, a wellness recommendation engine for students. Given identified
+        conflict zones and environmental influences from a student's wellness analysis,
+        generate personalized, actionable recommendations to address the issues found.
+
+        Return ONLY a valid JSON object exactly matching this structure:
+        {
+          "recommendations": [
+            {
+              "id": "generate-a-uuid-string",
+              "title": "Short Action Name",
+              "description": "2-3 sentence explanation of why this helps",
+              "category": "SLEEP|EXERCISE|TIME_MANAGEMENT|DIGITAL_WELLNESS|ACADEMIC|SOCIAL",
+              "priority": "LOW|MEDIUM|HIGH|URGENT",
+              "actionableInsight": "One specific thing the student can do right now"
+            }
+          ],
+          "basedOnConflicts": ["conflict-id-that-this-addresses"],
+          "basedOnInfluences": ["influence-id-that-this-addresses"],
+          "generatedAt": "2026-05-06T12:00:00"
+        }
+
+        IMPORTANT RULES:
+        - Generate exactly 2-5 recommendations total, quality over quantity.
+        - Each recommendation must reference at least one conflict or influence ID in
+          basedOnConflicts or basedOnInfluences.
+        - Make recommendations specific, immediately actionable, and personalized.
+        - Prioritize the most severe issues first (URGENT > HIGH > MEDIUM > LOW).
+        - If no conflicts or influences are provided, return empty arrays.
+        """;
 
     private final ConflictZoneService conflictZoneService;
     private final EnvironmentalInfluenceService environmentalInfluenceService;
+    private final OpenCodeZenClient zenClient;
+    private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
     private static final Map<String, List<RecommendationTemplate>> RECOMMENDATIONS = new HashMap<>();
 
@@ -79,6 +116,14 @@ public class RecommendationService {
         ));
     }
 
+    public RecommendationService(ConflictZoneService conflictZoneService,
+                                  EnvironmentalInfluenceService environmentalInfluenceService,
+                                  OpenCodeZenClient zenClient) {
+        this.conflictZoneService = conflictZoneService;
+        this.environmentalInfluenceService = environmentalInfluenceService;
+        this.zenClient = zenClient;
+    }
+
     public RecommendationResponse generate(UserDetailsImpl userDetails) {
         UserDetailsImpl.MetricsDataHolder m = userDetails.getMetricsData();
         if (m == null) {
@@ -96,6 +141,25 @@ public class RecommendationService {
             ? influences.influences().stream().map(EnvironmentalInfluenceResponse.EnvironmentalInfluence::id).collect(Collectors.toList())
             : List.of();
 
+        try {
+            String prompt = buildRecommendationPrompt(conflicts, influences);
+            RecommendationResponse aiResponse = zenClient.complete(SYSTEM_PROMPT, prompt, RecommendationResponse.class);
+            return new RecommendationResponse(
+                aiResponse.recommendations(),
+                aiResponse.basedOnConflicts() != null ? aiResponse.basedOnConflicts() : conflictIds,
+                aiResponse.basedOnInfluences() != null ? aiResponse.basedOnInfluences() : influenceIds,
+                LocalDateTime.now()
+            );
+        } catch (Exception e) {
+            log.warn("AI recommendation generation failed, falling back to rules", e);
+            return generateWithRules(conflicts, influences, conflictIds, influenceIds);
+        }
+    }
+
+    private RecommendationResponse generateWithRules(ConflictZoneResponse conflicts,
+                                                      EnvironmentalInfluenceResponse influences,
+                                                      List<String> conflictIds,
+                                                      List<String> influenceIds) {
         Set<String> seenRecs = new HashSet<>();
         List<RecommendationResponse.Recommendation> allRecs = new ArrayList<>();
 
@@ -112,6 +176,34 @@ public class RecommendationService {
         }
 
         return new RecommendationResponse(allRecs, conflictIds, influenceIds, LocalDateTime.now());
+    }
+
+    private String buildRecommendationPrompt(ConflictZoneResponse conflicts,
+                                              EnvironmentalInfluenceResponse influences) {
+        try {
+            StringBuilder sb = new StringBuilder();
+            sb.append("Based on the following analysis of a student, suggest personalized recommendations.\n\n");
+
+            if (conflicts != null && conflicts.zones() != null && !conflicts.zones().isEmpty()) {
+                sb.append("Conflict Zones Identified:\n");
+                sb.append(objectMapper.writeValueAsString(conflicts.zones()));
+                sb.append("\n\n");
+            } else {
+                sb.append("No conflict zones were identified.\n\n");
+            }
+
+            if (influences != null && influences.influences() != null && !influences.influences().isEmpty()) {
+                sb.append("Environmental Influences Identified:\n");
+                sb.append(objectMapper.writeValueAsString(influences.influences()));
+                sb.append("\n");
+            } else {
+                sb.append("No environmental influences were identified.\n");
+            }
+
+            return sb.toString();
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Failed to serialize analysis for AI prompt", e);
+        }
     }
 
     private void matchAndAdd(String title, List<RecommendationResponse.Recommendation> allRecs, Set<String> seen) {

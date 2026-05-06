@@ -1,6 +1,10 @@
 package org.sakinaai.sakina_ai.ai.service;
 
-import lombok.RequiredArgsConstructor;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import lombok.extern.slf4j.Slf4j;
+import org.sakinaai.sakina_ai.ai.client.OpenCodeZenClient;
 import org.sakinaai.sakina_ai.ai.dto.response.EnvironmentalInfluenceResponse;
 import org.sakinaai.sakina_ai.auth.model.UserDetailsImpl;
 import org.springframework.stereotype.Service;
@@ -10,9 +14,58 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @Service
-@RequiredArgsConstructor
 public class EnvironmentalInfluenceService {
+
+    private static final String SYSTEM_PROMPT = """
+        You are Sakina AI, an environmental wellness analysis engine for students.
+        Your task is to analyze a student's metrics and identify environmental factors
+        that are influencing their wellbeing and burnout risk.
+
+        The metrics JSON contains these fields:
+        - creditHours: Course load (0-30)
+        - gpa: Grade point average (0-4)
+        - blackboardPerformance: LMS engagement (0-1)
+        - absences: Number of absences
+        - sleepDuration: Average sleep per night in hours (0-24)
+        - sleepQuality: Self-rated sleep quality (0-10)
+        - heartRateFluctuations: Heart rate variability indicator
+        - physicalActivity: Activity level (0-1)
+        - screenTime: Daily screen time in hours (0-24)
+        - negativePhoneUsage: Daily negative phone interaction hours (0-24)
+        - commuteHoursPerWeek: Weekly commute hours
+        - employmentStatus: Employment status string
+        - workHoursOutsideSchool: Weekly work hours outside school
+        - stressResilience: Self-rated resilience (1-5, higher is better)
+        - tasks: Array of {id, title, description, deadline, completed}
+
+        Return ONLY a valid JSON object exactly matching this structure:
+        {
+          "influences": [
+            {
+              "id": "generate-a-uuid-string",
+              "title": "Short Descriptive Name",
+              "description": "2-3 sentence explanation of the influence",
+              "category": "LIFESTYLE|DIGITAL|SOCIAL|ACADEMIC",
+              "impact": "POSITIVE|NEGATIVE|NEUTRAL",
+              "trend": "INCREASING|DECREASING|STABLE|DETERIORATING",
+              "severity": "LOW|MODERATE|HIGH|CRITICAL"
+            }
+          ],
+          "generatedAt": "2026-05-06T12:00:00"
+        }
+
+        IMPORTANT: Only include influences that actually apply based on the data. Do not
+        fabricate issues. If no influences are found, return an empty influences array.
+        """;
+
+    private final OpenCodeZenClient zenClient;
+    private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+
+    public EnvironmentalInfluenceService(OpenCodeZenClient zenClient) {
+        this.zenClient = zenClient;
+    }
 
     public EnvironmentalInfluenceResponse analyze(UserDetailsImpl userDetails) {
         UserDetailsImpl.MetricsDataHolder m = userDetails.getMetricsData();
@@ -20,6 +73,18 @@ public class EnvironmentalInfluenceService {
             return null;
         }
 
+        try {
+            String prompt = buildEnvironmentalInfluencePrompt(m);
+            EnvironmentalInfluenceResponse aiResponse = zenClient.complete(
+                SYSTEM_PROMPT, prompt, EnvironmentalInfluenceResponse.class);
+            return new EnvironmentalInfluenceResponse(aiResponse.influences(), LocalDateTime.now());
+        } catch (Exception e) {
+            log.warn("AI environmental influence analysis failed, falling back to rules", e);
+            return analyzeWithRules(m);
+        }
+    }
+
+    private EnvironmentalInfluenceResponse analyzeWithRules(UserDetailsImpl.MetricsDataHolder m) {
         List<EnvironmentalInfluenceResponse.EnvironmentalInfluence> influences = new ArrayList<>();
 
         detectSocialMediaUsage(m, influences);
@@ -32,6 +97,14 @@ public class EnvironmentalInfluenceService {
         detectWorkStudyImbalance(m, influences);
 
         return new EnvironmentalInfluenceResponse(influences, LocalDateTime.now());
+    }
+
+    private String buildEnvironmentalInfluencePrompt(UserDetailsImpl.MetricsDataHolder m) {
+        try {
+            return objectMapper.writeValueAsString(m);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Failed to serialize metrics for AI prompt", e);
+        }
     }
 
     private void detectSocialMediaUsage(UserDetailsImpl.MetricsDataHolder m,
