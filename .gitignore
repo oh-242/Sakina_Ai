@@ -25,9 +25,66 @@ target/
 /dist/
 /nbdist/
 /.nb-gradle/
-build/
+/build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 
 ### VS Code ###
 .vscode/
+
+### OS & Editor ###
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+
+### Flutter Frontend (Sakina_AI-frontend/) ###
+Sakina_AI-frontend/.atom/
+Sakina_AI-frontend/.build/
+Sakina_AI-frontend/.buildlog/
+Sakina_AI-frontend/.dart_tool/
+Sakina_AI-frontend/.flutter-plugins
+Sakina_AI-frontend/.flutter-plugins-dependencies
+Sakina_AI-frontend/.history
+Sakina_AI-frontend/.metadata
+Sakina_AI-frontend/.pub-cache/
+Sakina_AI-frontend/.pub/
+Sakina_AI-frontend/.svn/
+Sakina_AI-frontend/.swiftpm/
+Sakina_AI-frontend/migrate_working_dir/
+Sakina_AI-frontend/test_results.txt
+Sakina_AI-frontend/test_results2.txt
+Sakina_AI-frontend/analyze_results.txt
+Sakina_AI-frontend/**/doc/api/
+Sakina_AI-frontend/**/ios/Flutter/.last_build_id
+Sakina_AI-frontend/coverage/
+Sakina_AI-frontend/app.*.symbols
+Sakina_AI-frontend/app.*.map.json
+
+# Flutter Android build artifacts
+Sakina_AI-frontend/android/app/debug
+Sakina_AI-frontend/android/app/profile
+Sakina_AI-frontend/android/app/release
+Sakina_AI-frontend/android/gradle-wrapper.jar
+Sakina_AI-frontend/android/.gradle/
+Sakina_AI-frontend/android/captures/
+Sakina_AI-frontend/android/gradlew
+Sakina_AI-frontend/android/gradlew.bat
+Sakina_AI-frontend/android/local.properties
+Sakina_AI-frontend/android/GeneratedPluginRegistrant.java
+Sakina_AI-frontend/android/.cxx/
+Sakina_AI-frontend/android/key.properties
+Sakina_AI-frontend/android/**/*.keystore
+Sakina_AI-frontend/android/**/*.jks
+
+# Flutter build output — keep APK for distribution
+Sakina_AI-frontend/build/*
+!/Sakina_AI-frontend/build/app/
+Sakina_AI-frontend/build/app/*
+!/Sakina_AI-frontend/build/app/outputs/
+Sakina_AI-frontend/build/app/outputs/*
+!/Sakina_AI-frontend/build/app/outputs/flutter-apk/
+Sakina_AI-frontend/build/app/outputs/flutter-apk/*
+!/Sakina_AI-frontend/build/app/outputs/flutter-apk/app-release.apk
+!/Sakina_AI-frontend/build/app/outputs/flutter-apk/app-release.apk.sha1

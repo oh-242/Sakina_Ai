@@ -2,255 +2,138 @@
 
 ## Project Overview
 
-Sakina AI is a Spring Boot backend API for an AI digital twin that tracks student/faculty mental health metrics to predict burnout. The project uses:
-- Spring Boot 4.0.5
-- Java 25
-- Spring Security, Spring Data JPA
-- MySQL database
-- Lombok for boilerplate reduction
-- Session-based authentication with encrypted metrics vault
+Spring Boot 4.0.5 / Java 25 backend for an AI digital twin that tracks student mental health metrics to predict burnout. Uses session-based auth, encrypted metrics vault, and AI-powered analysis via OpenCode Zen.
 
 ---
 
 ## Build Commands
 
 ```bash
-# Compile the project
-./mvnw compile
-
-# Clean and compile
-./mvnw clean compile
-
-# Package as JAR
-./mvnw package
-
-# Run the application
-./mvnw spring-boot:run
-
-# Run all tests
-./mvnw test
-
-# Run single test class
-./mvnw test -Dtest=AuthServiceTest
-
-# Run single test method
-./mvnw test -Dtest=AuthServiceTest#register_Success
-
-# Run tests with verbose output
-./mvnw test -X
+JAVA_HOME=~/.jdks/temurin-25.0.2 ./mvnw compile                          # Compile
+JAVA_HOME=~/.jdks/temurin-25.0.2 ./mvnw test                             # Run all tests
+JAVA_HOME=~/.jdks/temurin-25.0.2 ./mvnw test -Dtest=ClassName            # Run single test class
+JAVA_HOME=~/.jdks/temurin-25.0.2 ./mvnw test -Dtest=ClassName#method     # Run single test method
+JAVA_HOME=~/.jdks/temurin-25.0.2 ./mvnw spring-boot:run                  # Run the application
 ```
+
+All commands require `JAVA_HOME` pointing to a JDK 25 installation.
 
 ---
 
-## Code Style Guidelines
-
-### Package Structure (Package by Feature)
+## Package Structure (Package by Feature)
 
 ```
 org.sakinaai.sakina_ai/
-├── auth/                          # Authentication & user management feature
-│   ├── controller/                # AuthController
-│   ├── service/                   # AuthService, CustomUserDetailsService
-│   ├── model/                     # User, UserRole, UserDetailsImpl
-│   ├── repository/                # UserRepository
-│   └── dto/
-│       ├── request/               # LoginRequest, RegisterRequest, ChangePasswordRequest
-│       └── response/              # AuthResponse
-├── metrics/                       # Encrypted metrics vault feature
-│   ├── controller/                # MetricsController, TaskController
-│   ├── service/                   # UserMetricsService, TaskService
-│   ├── model/                     # UserMetrics
-│   ├── repository/                # UserMetricsRepository
-│   ├── encryption/                # EncryptionUtil
-│   └── dto/
-│       ├── request/               # MetricsRequest
-│       └── response/              # MetricsResponse
-│       └── TaskItem.java          # Task record for vault tasks
-└── common/                        # Cross-cutting concerns
-    ├── config/                    # SecurityConfig, DataSeeder
-    ├── exception/                 # GlobalExceptionHandler
-    └── dto/                       # ErrorResponse
+├── auth/                    # Registration, login, session auth, password change
+├── metrics/                 # Encrypted metrics vault, CRUD tasks
+├── ai/                      # AI analysis (burnout risk, conflict zones, recommendations)
+│   ├── controller/          # AIController — 4 GET endpoints under /api/ai
+│   ├── service/             # BurnoutRiskService, ConflictZoneService, EnvironmentalInfluenceService, RecommendationService
+│   ├── client/              # OpenCodeZenClient — HTTP client for OpenCode Zen AI API
+│   ├── config/              # ZenProperties (@ConfigurationProperties), AIConfig
+│   └── dto/response/        # BurnoutRiskResponse, ConflictZoneResponse, etc.
+└── common/
+    ├── config/              # SecurityConfig, DataSeeder
+    ├── exception/           # GlobalExceptionHandler
+    └── dto/                 # ErrorResponse
 ```
 
-### Naming Conventions
+---
 
-| Type | Convention | Example |
-|------|------------|---------|
-| Entities | Singular, PascalCase | `User`, `UserMetrics` |
-| Repositories | EntityName + Repository | `UserRepository`, `UserMetricsRepository` |
-| Services | Entity/Feature + Service | `AuthService`, `UserMetricsService` |
-| Controllers | Feature + Controller | `AuthController`, `MetricsController` |
-| DTO Records | Purpose + Request/Response | `RegisterRequest`, `LoginRequest`, `AuthResponse` |
-| Enums | PascalCase | `UserRole` |
+## Database
 
-### Dependency Injection
+- **Default**: H2 in-memory (no env vars needed). Driver and dialect auto-selected.
+- **Production**: MySQL via env vars: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DRIVER`, `HIBERNATE_DIALECT`.
+- H2 is `runtime` scope; mysql-connector-j is also `runtime` scope.
+- `spring.jpa.hibernate.ddl-auto=update` in all environments.
 
-- **Services**: Use `@RequiredArgsConstructor` with `final` fields
-  ```java
-  @Service
-  @RequiredArgsConstructor
-  public class AuthService {
-      private final UserRepository userRepository;
-      private final PasswordEncoder passwordEncoder;
-  }
-  ```
+---
 
-- **`@Bean` methods**: Use method parameter injection (NOT constructor injection)
-  ```java
-  @Bean
-  public DaoAuthenticationProvider authenticationProvider(UserDetailsService userDetailsService, PasswordEncoder passwordEncoder) {
-      DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(userDetailsService);
-      authProvider.setPasswordEncoder(passwordEncoder);
-      return authProvider;
-  }
-  ```
+## Jackson 3.x (Critical Quirks)
 
-- **Controllers**: Use `@RequiredArgsConstructor` with compact parameter format (no extra line breaks)
-  ```java
-  @PostMapping("/login")
-  public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
-      return ResponseEntity.ok(authService.login(request, httpRequest));
-  }
-  ```
+Spring Boot 4.x uses Jackson 3.x (`tools.jackson` namespace, NOT `com.fasterxml.jackson`):
 
-### Code Style Rules
+- **Imports**: `tools.jackson.databind.ObjectMapper`, `tools.jackson.databind.JsonNode`, `tools.jackson.core.JacksonException`
+- **Exception**: `JsonProcessingException` is REMOVED in Jackson 3.x. Use `tools.jackson.core.JacksonException` instead (it extends `RuntimeException`).
+- **JavaTimeModule**: Does NOT exist as a separate artifact in Jackson 3.x. Java time support (`LocalDateTime`, etc.) is built into `jackson-databind` itself. Do NOT add a `jackson-datatype-jsr310` dependency or try to import `JavaTimeModule`.
+- **ObjectMapper**: Simply `new ObjectMapper()` — no module registration needed.
 
-1. **Lombok Usage**: Use consistently
-   - `@Getter`, `@Setter`, `@Builder`, `@NoArgsConstructor`, `@AllArgsConstructor` on entities
-   - `@RequiredArgsConstructor` on services and controllers
-   - `@Component` on utility classes
-   - `@Slf4j` on exception handlers
+---
 
-2. **IDs**: Use `UUID` for all entity IDs
-   ```java
-   @Id
-   @GeneratedValue(strategy = GenerationType.UUID)
-   private UUID id;
-   ```
+## AI Integration (OpenCode Zen / Minimax M2.5 Free)
 
-3. **DTOs**: Use record classes
-   ```java
-   public record RegisterRequest(
-       @NotBlank String name,
-       @NotBlank @Pattern(regexp = "^[a-zA-Z0-9]+$") String username,
-       @NotBlank @Email String email,
-       @NotBlank String password
-   ) {}
-   ```
+### Architecture
 
-4. **Validation**: Use Jakarta validation annotations
-   - `@NotBlank`, `@NotNull`, `@NotEmpty`
-   - `@Size(min=, max=)`, `@Pattern(regexp=)`
-   - `@Email`, `@Min`, `@Max`
+Every AI-powered endpoint follows the same fallback pattern:
 
-5. **Imports**: Organize imports properly (IDE will handle this)
-   - Standard Java imports first
-   - Then Spring imports
-   - Then project imports
+```
+Controller → Service.analyze()
+                ├── try: OpenCodeZenClient.complete() → AI model response
+                └── catch: analyzeWithRules() → deterministic fallback
+```
 
-### Testing Guidelines
+- **Burnout risk** (`BurnoutRiskService`): Pure deterministic algorithm (no AI call). Uses normalize-based scoring with 8 weighted factors.
+- **Conflict zones**, **environmental influences**, **recommendations**: AI-first with deterministic fallback.
+- All AI analysis reads from the session-cached `UserDetailsImpl.MetricsDataHolder` — not from the DB.
 
-- **Framework**: JUnit 5 (via spring-boot-starter-test)
-- **Assertions**: AssertJ (`org.assertj.core.api.Assertions.assertThat`)
-- **Mocking**: Mockito (`org.mockito.Mockito.*`)
-- **Pattern**: Given-When-Then in test method comments
-- **Rule**: Mock behavior, not data
+### OpenCodeZenClient
+
+- Uses Spring `RestClient` (synchronous, part of `spring-web`).
+- Sends system + user prompts, parses `choices[0].message.content`.
+- Strips markdown code fences from AI output before deserializing.
+- **No `response_format` parameter** — the minimax model does not support it and returns 500. The system prompts instruct JSON-only output instead.
+- **Timeout wired**: `opencode.zen.timeout-seconds` (default 60) sets both connect and read timeout via `HttpClient` + `JdkClientHttpRequestFactory`.
+- Throws on failure; services catch and fall back to rules.
+
+### Configuration
+
+```properties
+opencode.zen.base-url=https://opencode.ai/zen/v1
+opencode.zen.model=minimax-m2.5-free
+opencode.zen.timeout-seconds=60
+```
+
+No API key required.
+
+### DI Pattern for AI Services
+
+AI services use **explicit constructor injection** (not `@RequiredArgsConstructor`) because they instantiate a local `ObjectMapper` for prompt serialization:
 
 ```java
-@Test
-void register_Success() {
-    // Given
-    RegisterRequest request = new RegisterRequest("John Doe", "johndoe", "john@example.com", "Password1!");
-
-    // When
-    AuthResponse response = authService.register(request);
-
-    // Then
-    assertThat(response).isNotNull();
-    assertThat(response.username()).isEqualTo("johndoe");
-}
+private final ObjectMapper objectMapper = new ObjectMapper();
 ```
 
-### Error Handling
+---
 
-- Use `GlobalExceptionHandler` with `@RestControllerAdvice`
-- Return standardized `ErrorResponse` records
-- Handle validation errors, auth errors, and general exceptions
+## Conventions
 
-```java
-@RestControllerAdvice
-@Slf4j
-public class GlobalExceptionHandler {
-    // Handle MethodArgumentNotValidException for @Valid errors
-    // Handle IllegalArgumentException for business logic errors
-    // Handle UsernameNotFoundException, BadCredentialsException for auth
-    // Handle generic Exception with logging
-}
-```
+### Entities & DTOs
 
-### Security Configuration
+- All entity IDs: `UUID` with `@GeneratedValue(strategy = GenerationType.UUID)`
+- All DTOs: Java `record` classes with Jakarta validation annotations
 
-- **Password Encoding**: BCryptPasswordEncoder (strength 12)
-- **CSRF Protection**: CookieCsrfTokenRepository with `httpOnlyFalse` for SPA
-- **CORS**: Configure allowed origins in SecurityConfig
-- **Session**: Max 1 session per user, IF_REQUIRED creation policy
-- **Endpoints**: `/api/auth/**` public, everything else authenticated
+### Testing
 
-### Encryption (Metrics Vault)
-
-- **Algorithm**: AES-256-GCM (authenticated encryption)
-- **Key Derivation**: PBKDF2WithHmacSHA256, 65536 iterations, 256-bit key
-- **Salt**: 16 bytes random, embedded in the encrypted ciphertext blob (AES-GCM)
-- Password-derived key: Never stored, only in memory during session
-- Password change: Re-encrypts all metrics with new password
+- JUnit 5 + AssertJ + Mockito
+- Given-When-Then comment convention
+- H2 in-memory DB (`src/test/resources/application-test.properties`)
+- Surefire config: `-javaagent:${org.mockito:mockito-core:jar}`
 
 ---
 
-## API Endpoints
+## Known Issues
 
-### Auth (`/api/auth`)
-- `POST /register` — Register new user (requires birthdate, sex)
-- `POST /login` — Login
-- `POST /logout` — Logout
-- `GET /me` — Get current user info
-- `POST /change-password` — Change password
+### springdoc-openapi (do NOT re-enable)
 
-### Metrics (`/api/metrics`)
-- `GET /` — Get decrypted metrics
-- `PUT /` — Update metrics (also updates task list if provided)
+The `springdoc-openapi-starter-webmvc-ui` dependency is **fully commented out** in `pom.xml`. It targets Spring Boot 3.x (Jackson 2.x) and is incompatible with Spring Boot 4.x (Jackson 3.x / `tools.jackson`). Do NOT uncomment or add any springdoc dependency until a Spring Boot 4-compatible release ships.
 
-### Tasks (`/api/tasks`)
-- `GET /` — List all tasks
-- `POST /` — Add a task (generates UUID if not provided)
-- `PUT /{taskId}` — Update a task
-- `DELETE /{taskId}` — Delete a task
-- `PATCH /{taskId}/complete` — Toggle completion status
+### Session-based auth (not JWT)
 
----
+- Raw password stored in `UserDetailsImpl.rawPassword` (in-memory only) for metrics encryption/decryption.
+- `MetricsDataHolder` cached in session — AI services read from this, not from `UserMetrics` DB table.
+- Max 1 session per user.
 
-## Health App / Smartwatch Integration
+### Encryption
 
-**Architecture**: Frontend retrieves data from Health Connect (Android) / HealthKit (iOS), then POSTs it to `/api/metrics`.
-
-**Why not backend-direct?**
-- Google Fit API is deprecated
-- Samsung Health SDK requires partner approval
-- Apple HealthKit has **no server-side API**
-- Health Connect (Android) and HealthKit (iOS) are the unified modern APIs
-- User consent is explicit per-app, no server-side OAuth token management
-
-**Implementation**: The mobile app reads steps, heart rate, sleep, etc. from the platform health layer and sends it as part of `MetricsRequest`.
-
----
-
-## Important Notes
-
-1. **Tests**: A basic `SakinaAiApplicationTests` context-load test exists. H2 test configuration is in `src/test/resources/application-test.properties`. When writing tests, follow the Given-When-Then convention with AssertJ.
-
-2. **Session-based Auth**: This project uses session-based authentication (not JWT). CSRF protection is enabled.
-
-3. **Lombok Requirements**: The project uses Lombok extensively. Ensure your IDE has Lombok annotation processing enabled.
-
-4. **Database**: Configure MySQL in `application.properties` for production. H2 is used for tests.
-
-5. **API Documentation**: Springdoc OpenAPI is included, but **note**: Springdoc v2.x is not yet fully compatible with Spring Boot 4.x (Jackson 3.x). This may cause runtime issues. Swagger UI would normally be available at `/swagger-ui.html` when running if using a compatible version.
+- AES-256-GCM via `EncryptionUtil`. Password-derived key, never stored.
+- The AI module does NOT touch encryption — it reads plaintext from the session cache.

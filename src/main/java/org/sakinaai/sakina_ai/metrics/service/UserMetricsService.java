@@ -1,7 +1,7 @@
 package org.sakinaai.sakina_ai.metrics.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.sakinaai.sakina_ai.auth.model.UserDetailsImpl;
 import org.sakinaai.sakina_ai.metrics.dto.request.MetricsRequest;
@@ -40,7 +40,7 @@ public class UserMetricsService {
         String jsonMetrics;
         try {
             jsonMetrics = objectMapper.writeValueAsString(metricsData);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Failed to serialize metrics data", e);
         }
 
@@ -83,7 +83,7 @@ public class UserMetricsService {
         String jsonMetrics;
         try {
             jsonMetrics = objectMapper.writeValueAsString(metricsData);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Failed to serialize metrics data", e);
         }
 

@@ -78,11 +78,11 @@
             Spring Boot 4.x uses Jackson 3.x (tools.jackson). This may cause runtime
             classpath conflicts. Monitor for a Spring Boot 4-compatible release.
         -->
-        <dependency>
-            <groupId>org.springdoc</groupId>
-            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>2.8.17</version>
-        </dependency>
+<!--        <dependency>-->
+<!--            <groupId>org.springdoc</groupId>-->
+<!--            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>-->
+<!--            <version>2.8.17</version>-->
+<!--        </dependency>-->
     </dependencies>
 
     <build>
