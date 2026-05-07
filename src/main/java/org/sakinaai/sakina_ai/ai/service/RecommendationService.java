@@ -1,8 +1,7 @@
 package org.sakinaai.sakina_ai.ai.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.sakinaai.sakina_ai.ai.client.OpenCodeZenClient;
 import org.sakinaai.sakina_ai.ai.dto.response.ConflictZoneResponse;
@@ -53,7 +52,7 @@ public class RecommendationService {
     private final ConflictZoneService conflictZoneService;
     private final EnvironmentalInfluenceService environmentalInfluenceService;
     private final OpenCodeZenClient zenClient;
-    private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     private static final Map<String, List<RecommendationTemplate>> RECOMMENDATIONS = new HashMap<>();
 
@@ -201,7 +200,7 @@ public class RecommendationService {
             }
 
             return sb.toString();
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Failed to serialize analysis for AI prompt", e);
         }
     }

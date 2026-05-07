@@ -1,8 +1,7 @@
 package org.sakinaai.sakina_ai.ai.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.sakinaai.sakina_ai.ai.client.OpenCodeZenClient;
 import org.sakinaai.sakina_ai.ai.dto.response.ConflictZoneResponse;
@@ -64,7 +63,7 @@ public class ConflictZoneService {
         """;
 
     private final OpenCodeZenClient zenClient;
-    private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public ConflictZoneService(OpenCodeZenClient zenClient) {
         this.zenClient = zenClient;
@@ -103,7 +102,7 @@ public class ConflictZoneService {
     private String buildConflictZonePrompt(UserDetailsImpl.MetricsDataHolder m) {
         try {
             return objectMapper.writeValueAsString(m);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Failed to serialize metrics for AI prompt", e);
         }
     }

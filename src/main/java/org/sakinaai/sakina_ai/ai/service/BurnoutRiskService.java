@@ -15,8 +15,6 @@ import java.util.List;
 public class BurnoutRiskService {
 
     private static final double MAX_SCORE = 100.0;
-    private static final double IDEAL_SLEEP = 8.0;
-    private static final double MAX_STRESS_RESILIENCE = 5.0;
 
     public BurnoutRiskResponse calculate(UserDetailsImpl userDetails) {
         UserDetailsImpl.MetricsDataHolder m = userDetails.getMetricsData();
@@ -26,46 +24,56 @@ public class BurnoutRiskService {
 
         List<BurnoutRiskResponse.RiskFactor> factors = new ArrayList<>();
 
-        double sleepDebt = Math.max(0, IDEAL_SLEEP - m.getSleepDuration());
-        double sleepScore = (sleepDebt / IDEAL_SLEEP) * 25.0;
+        double sleepDebt = 1.0 - normalize(m.getSleepDuration(), 4.0, 9.0);
+        double sleepScore = sleepDebt * 30.0;
         factors.add(new BurnoutRiskResponse.RiskFactor(
-            "Sleep Debt", sleepScore, severity(sleepScore / 25.0)));
+            "Sleep Debt", sleepScore, getSeverity(sleepScore)));
 
-        double screenScore = (m.getScreenTime() / 24.0) * 15.0;
+        double screenTime = normalize(m.getScreenTime(), 2.0, 12.0);
+        double screenScore = screenTime * 5.0;
         factors.add(new BurnoutRiskResponse.RiskFactor(
-            "Screen Time", screenScore, severity(screenScore / 15.0)));
+            "Screen Time", screenScore, getSeverity(screenScore)));
 
-        double workLoad = m.getWorkHoursOutsideSchool() + m.getCreditHours() * 1.5 + m.getCommuteHoursPerWeek() / 7.0;
-        double workScore = Math.min(workLoad / 40.0, 1.0) * 15.0;
+        double workLoad = normalize(m.getCreditHours() + m.getWorkHoursOutsideSchool(), 0.0, 50.0);
+        double workScore = workLoad * 20.0;
         factors.add(new BurnoutRiskResponse.RiskFactor(
-            "Work/Academic Load", workScore, severity(workScore / 15.0)));
+            "Work/Academic Load", workScore, getSeverity(workScore)));
 
-        double resilienceScore = ((MAX_STRESS_RESILIENCE - m.getStressResilience()) / MAX_STRESS_RESILIENCE) * 15.0;
+        double resilience = 1.0 - normalize(m.getStressResilience(), 1.0, 5.0);
+        double resilienceScore = resilience * 15.0;
         factors.add(new BurnoutRiskResponse.RiskFactor(
-            "Low Stress Resilience", resilienceScore, severity(resilienceScore / 15.0)));
+            "Low Stress Resilience", resilienceScore, getSeverity(resilienceScore)));
 
-        double deadlineScore = 0;
+        double absences = normalize(m.getAbsences(), 0.0, 10.0);
+        double absencesScore = absences * 10.0;
+        factors.add(new BurnoutRiskResponse.RiskFactor(
+            "Absences", absencesScore, getSeverity(absencesScore)));
+
+        double heartRate = normalize(m.getHeartRateFluctuations(), 40.0, 120.0);
+        double heartScore = heartRate * 15.0;
+        factors.add(new BurnoutRiskResponse.RiskFactor(
+            "Heart Rate Fluctuations", heartScore, getSeverity(heartScore)));
+
+        double negativeUsage = normalize(m.getNegativePhoneUsage(), 0.0, 8.0);
+        double phoneScore = negativeUsage * 5.0;
+        factors.add(new BurnoutRiskResponse.RiskFactor(
+            "Negative Phone Usage", phoneScore, getSeverity(phoneScore)));
+
+        double urgentTaskCount = 0;
         if (m.getTasks() != null) {
             LocalDateTime now = LocalDateTime.now();
             LocalDateTime threeDaysFromNow = now.plusDays(3);
-            long urgentCount = m.getTasks().stream()
+            urgentTaskCount = m.getTasks().stream()
                 .filter(t -> !t.completed() && t.deadline() != null && t.deadline().isBefore(threeDaysFromNow))
                 .count();
-            deadlineScore = Math.min(urgentCount * 5.0, 10.0);
         }
+        double taskPressure = Math.min(1.0, urgentTaskCount / 5.0);
+        double deadlineScore = taskPressure * 10.0;
         factors.add(new BurnoutRiskResponse.RiskFactor(
-            "Urgent Deadlines", deadlineScore, severity(deadlineScore / 10.0)));
-
-        double heartScore = (m.getHeartRateFluctuations() / 120.0) * 10.0;
-        factors.add(new BurnoutRiskResponse.RiskFactor(
-            "Heart Rate Fluctuations", heartScore, severity(heartScore / 10.0)));
-
-        double phoneScore = (m.getNegativePhoneUsage() / 24.0) * 10.0;
-        factors.add(new BurnoutRiskResponse.RiskFactor(
-            "Negative Phone Usage", phoneScore, severity(phoneScore / 10.0)));
+            "Urgent Deadlines", deadlineScore, getSeverity(deadlineScore)));
 
         double totalScore = factors.stream().mapToDouble(BurnoutRiskResponse.RiskFactor::contribution).sum();
-        totalScore = Math.min(totalScore, MAX_SCORE);
+        totalScore = Math.max(0, Math.min(MAX_SCORE, totalScore));
         totalScore = Math.round(totalScore * 10.0) / 10.0;
 
         String riskLevel;
@@ -86,10 +94,15 @@ public class BurnoutRiskService {
         return new BurnoutRiskResponse(riskLevel, totalScore, sortedFactors, LocalDateTime.now());
     }
 
-    private String severity(double normalized) {
-        if (normalized <= 0.25) return "LOW";
-        if (normalized <= 0.5) return "MODERATE";
-        if (normalized <= 0.75) return "HIGH";
+    private static double normalize(double value, double minVal, double maxVal) {
+        value = Math.max(minVal, Math.min(value, maxVal));
+        return (value - minVal) / (maxVal - minVal);
+    }
+
+    private static String getSeverity(double value) {
+        if (value < 5) return "LOW";
+        if (value < 15) return "MODERATE";
+        if (value < 25) return "HIGH";
         return "CRITICAL";
     }
 }

@@ -1,14 +1,17 @@
 package org.sakinaai.sakina_ai.ai.client;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.sakinaai.sakina_ai.ai.config.ZenProperties;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.ClientHttpRequestFactory;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -28,9 +31,19 @@ public class OpenCodeZenClient {
         this.model = properties.model();
         this.restClient = RestClient.builder()
             .baseUrl(properties.baseUrl())
+            .requestFactory(requestFactory(properties.timeoutSeconds()))
             .build();
-        this.objectMapper = new ObjectMapper()
-            .registerModule(new JavaTimeModule());
+        this.objectMapper = new ObjectMapper();
+    }
+
+    private static ClientHttpRequestFactory requestFactory(int timeoutSeconds) {
+        Duration timeout = Duration.ofSeconds(timeoutSeconds);
+        HttpClient httpClient = HttpClient.newBuilder()
+            .connectTimeout(timeout)
+            .build();
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
+        factory.setReadTimeout(timeout);
+        return factory;
     }
 
     public <T> T complete(String systemPrompt, String userMessage, Class<T> responseType) {
@@ -39,8 +52,7 @@ public class OpenCodeZenClient {
             "messages", List.of(
                 Map.of("role", "system", "content", systemPrompt),
                 Map.of("role", "user", "content", userMessage)
-            ),
-            "response_format", Map.of("type", "json_object")
+            )
         );
 
         String rawResponse = restClient.post()
@@ -58,7 +70,7 @@ public class OpenCodeZenClient {
         try {
             JsonNode root = objectMapper.readTree(rawResponse);
             return root.path("choices").get(0).path("message").path("content").asText();
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Failed to parse AI response", e);
         }
     }
@@ -67,7 +79,7 @@ public class OpenCodeZenClient {
         String cleaned = stripMarkdownFences(content);
         try {
             return objectMapper.readValue(cleaned, responseType);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Failed to deserialize AI output as " + responseType.getSimpleName(), e);
         }
     }
