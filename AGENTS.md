@@ -72,7 +72,7 @@ Controller → Service.analyze()
                 └── catch: analyzeWithRules() → deterministic fallback
 ```
 
-- **Burnout risk** (`BurnoutRiskService`): Pure algorithm (no AI call), weighted sum of 7 factors.
+- **Burnout risk** (`BurnoutRiskService`): Pure deterministic algorithm (no AI call). Uses normalize-based scoring with 8 weighted factors.
 - **Conflict zones**, **environmental influences**, **recommendations**: AI-first with deterministic fallback.
 - All AI analysis reads from the session-cached `UserDetailsImpl.MetricsDataHolder` — not from the DB.
 
@@ -107,19 +107,10 @@ private final ObjectMapper objectMapper = new ObjectMapper();
 
 ## Conventions
 
-### Dependency Injection
-
-| Context | Pattern |
-|---------|---------|
-| Services with only Spring beans | `@RequiredArgsConstructor` + `final` fields |
-| `@Bean` methods | Method parameter injection (NOT field/constructor) |
-| AI services (need local ObjectMapper) | Explicit constructor, no `@RequiredArgsConstructor` |
-
 ### Entities & DTOs
 
 - All entity IDs: `UUID` with `@GeneratedValue(strategy = GenerationType.UUID)`
 - All DTOs: Java `record` classes with Jakarta validation annotations
-- Response DTOs use nested records for complex structures
 
 ### Testing
 
@@ -127,26 +118,6 @@ private final ObjectMapper objectMapper = new ObjectMapper();
 - Given-When-Then comment convention
 - H2 in-memory DB (`src/test/resources/application-test.properties`)
 - Surefire config: `-javaagent:${org.mockito:mockito-core:jar}`
-
----
-
-## API Endpoints
-
-### Auth (`/api/auth`) — public
-- `POST /register`, `POST /login`, `POST /logout`, `GET /me`, `POST /change-password`
-
-### Metrics (`/api/metrics`) — authenticated
-- `GET /` — Get decrypted metrics from session cache
-- `PUT /` — Update metrics (encrypts to DB)
-
-### Tasks (`/api/tasks`) — authenticated
-- `GET /`, `POST /`, `PUT /{taskId}`, `DELETE /{taskId}`, `PATCH /{taskId}/complete`
-
-### AI (`/api/ai`) — authenticated
-- `GET /burnout-risk` — Weighted algorithm, no external call
-- `GET /conflict-zones` — AI model → fallback to rule engine
-- `GET /environmental-influences` — AI model → fallback to threshold checks
-- `GET /recommendations` — Internally calls conflict+influence services, sends results to AI → fallback to static recommendation map
 
 ---
 
@@ -160,8 +131,7 @@ The `springdoc-openapi-starter-webmvc-ui` dependency is **fully commented out** 
 
 - Raw password stored in `UserDetailsImpl.rawPassword` (in-memory only) for metrics encryption/decryption.
 - `MetricsDataHolder` cached in session — AI services read from this, not from `UserMetrics` DB table.
-- Max 1 session per user, CSRF enabled via cookies.
-- `/api/auth/**` paths are CSRF-exempt.
+- Max 1 session per user.
 
 ### Encryption
 
