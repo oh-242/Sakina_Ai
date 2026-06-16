@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import '../l10n/app_localizations.dart';
 import '../services/app_state.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -52,7 +53,7 @@ class _AuthScreenState extends State<AuthScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     if (!_isLogin && _birthdate == null) {
-      _showError('Please select your birthdate.');
+      _showError(AppLocalizations.of(context).get('pleaseSelectBirthdate'));
       return;
     }
 
@@ -118,6 +119,7 @@ class _AuthScreenState extends State<AuthScreen> {
     final primary = Theme.of(context).colorScheme.primary;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final appState = context.watch<AppState>();
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -138,7 +140,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Sakina AI',
+                    l10n.get('sakinaAi'),
                     style: Theme.of(context).textTheme.displaySmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.bold,
@@ -146,7 +148,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Your Digital Twin for Mental Wellness',
+                    l10n.get('yourDigitalTwinForMentalWellness'),
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                     ),
@@ -185,7 +187,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               ),
                             )
                           : Text(
-                              _isLogin ? 'Sign In' : 'Create Account',
+                              _isLogin ? l10n.get('signIn') : l10n.get('createAccount'),
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,
@@ -205,8 +207,8 @@ class _AuthScreenState extends State<AuthScreen> {
                     },
                     child: Text(
                       _isLogin
-                          ? "Don't have an account? Register"
-                          : 'Already have an account? Sign In',
+                          ? l10n.get('dontHaveAccount')
+                          : l10n.get('alreadyHaveAccount'),
                       style: TextStyle(color: primary),
                     ),
                   ),
@@ -222,20 +224,21 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   List<Widget> _buildLoginFields(bool isDark, Color primary) {
+    final l10n = AppLocalizations.of(context);
     return [
       _buildTextField(
         controller: _usernameController,
-        label: 'Username',
+        label: l10n.get('username'),
         icon: Icons.person_outline,
-        validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+        validator: (v) => (v == null || v.trim().isEmpty) ? l10n.get('required') : null,
       ),
       const SizedBox(height: 16),
       _buildTextField(
         controller: _passwordController,
-        label: 'Password',
+        label: l10n.get('password'),
         icon: Icons.lock_outline,
         obscure: _obscurePassword,
-        validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
+        validator: (v) => (v == null || v.isEmpty) ? l10n.get('required') : null,
         suffix: IconButton(
           icon: Icon(
             _obscurePassword ? Icons.visibility_off : Icons.visibility,
@@ -249,50 +252,51 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   List<Widget> _buildRegisterFields(bool isDark, Color primary) {
+    final l10n = AppLocalizations.of(context);
     return [
       _buildTextField(
         controller: _nameController,
-        label: 'Full Name',
+        label: l10n.get('fullName'),
         icon: Icons.person_outline,
         validator: (v) {
-          if (v == null || v.trim().isEmpty) return 'Required';
-          if (v.trim().length < 2) return 'At least 2 characters';
+          if (v == null || v.trim().isEmpty) return l10n.get('required');
+          if (v.trim().length < 2) return l10n.get('atLeast2Chars');
           return null;
         },
       ),
       const SizedBox(height: 16),
       _buildTextField(
         controller: _usernameController,
-        label: 'Username',
+        label: l10n.get('username'),
         icon: Icons.alternate_email,
         validator: (v) {
-          if (v == null || v.trim().isEmpty) return 'Required';
-          if (v.trim().length < 3) return 'At least 3 characters';
-          if (!RegExp(r'^[a-zA-Z0-9]+$').hasMatch(v.trim())) return 'Alphanumeric only';
+          if (v == null || v.trim().isEmpty) return l10n.get('required');
+          if (v.trim().length < 3) return l10n.get('atLeast3Chars');
+          if (!RegExp(r'^[a-zA-Z0-9]+$').hasMatch(v.trim())) return l10n.get('alphanumericOnly');
           return null;
         },
       ),
       const SizedBox(height: 16),
       _buildTextField(
         controller: _emailController,
-        label: 'Email',
+        label: l10n.get('email'),
         icon: Icons.email_outlined,
         keyboardType: TextInputType.emailAddress,
         validator: (v) {
-          if (v == null || v.trim().isEmpty) return 'Required';
-          if (!v.contains('@') || !v.contains('.')) return 'Invalid email';
+          if (v == null || v.trim().isEmpty) return l10n.get('required');
+          if (!v.contains('@') || !v.contains('.')) return l10n.get('invalidEmail');
           return null;
         },
       ),
       const SizedBox(height: 16),
       _buildTextField(
         controller: _passwordController,
-        label: 'Password',
+        label: l10n.get('password'),
         icon: Icons.lock_outline,
         obscure: _obscurePassword,
         validator: (v) {
-          if (v == null || v.isEmpty) return 'Required';
-          if (v.length < 8) return 'At least 8 characters';
+          if (v == null || v.isEmpty) return l10n.get('required');
+          if (v.length < 8) return l10n.get('atLeast8Chars');
           return null;
         },
         suffix: IconButton(
@@ -307,12 +311,12 @@ class _AuthScreenState extends State<AuthScreen> {
       const SizedBox(height: 16),
       _buildTextField(
         controller: _confirmPasswordController,
-        label: 'Confirm Password',
+        label: l10n.get('confirmPassword'),
         icon: Icons.lock_outline,
         obscure: true,
         validator: (v) {
-          if (v == null || v.isEmpty) return 'Required';
-          if (v != _passwordController.text) return 'Passwords do not match';
+          if (v == null || v.isEmpty) return l10n.get('required');
+          if (v != _passwordController.text) return l10n.get('passwordsDontMatch');
           return null;
         },
       ),
@@ -382,11 +386,12 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Widget _buildDatePickerField(Color primary) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = AppLocalizations.of(context);
     return InkWell(
       onTap: _pickBirthdate,
       child: InputDecorator(
         decoration: InputDecoration(
-          labelText: 'Birthdate',
+          labelText: l10n.get('birthdate'),
           labelStyle: TextStyle(
             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
           ),
@@ -400,8 +405,8 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
           ),
         ),
-        child: Text(
-          _birthdate != null ? DateFormat('yyyy-MM-dd').format(_birthdate!) : 'Select...',
+          child: Text(
+          _birthdate != null ? DateFormat('yyyy-MM-dd').format(_birthdate!) : l10n.get('select'),
           style: TextStyle(
             color: _birthdate != null ? Theme.of(context).colorScheme.onSurface : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
           ),
@@ -411,10 +416,11 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Widget _buildSexDropdown(bool isDark) {
+    final l10n = AppLocalizations.of(context);
     return DropdownButtonFormField<String>(
       initialValue: _sex,
       decoration: InputDecoration(
-        labelText: 'Sex',
+        labelText: l10n.get('sex'),
         labelStyle: TextStyle(
           color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
         ),
@@ -430,9 +436,9 @@ class _AuthScreenState extends State<AuthScreen> {
       ),
       dropdownColor: Theme.of(context).scaffoldBackgroundColor,
       style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-      items: const [
-        DropdownMenuItem(value: 'MALE', child: Text('Male')),
-        DropdownMenuItem(value: 'FEMALE', child: Text('Female')),
+      items: [
+        DropdownMenuItem(value: 'MALE', child: Text(l10n.get('male'))),
+        DropdownMenuItem(value: 'FEMALE', child: Text(l10n.get('female'))),
       ],
       onChanged: (v) {
         if (v != null) setState(() => _sex = v);
@@ -441,6 +447,7 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Widget _buildServerSettings(String currentUrl, bool isDark, Color primary) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       children: [
         InkWell(
@@ -458,7 +465,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  'Server',
+                  l10n.get('server'),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                   ),
@@ -477,13 +484,13 @@ class _AuthScreenState extends State<AuthScreen> {
           const SizedBox(height: 8),
           _buildTextField(
             controller: _urlController,
-            label: 'Server URL',
+            label: l10n.get('serverUrl'),
             icon: Icons.link,
             keyboardType: TextInputType.url,
             validator: (v) {
-              if (v == null || v.trim().isEmpty) return 'Required';
+              if (v == null || v.trim().isEmpty) return l10n.get('required');
               final trimmed = v.trim();
-              if (!trimmed.contains(':')) return 'Include port (e.g. :8080)';
+              if (!trimmed.contains(':')) return l10n.get('includePort');
               return null;
             },
           ),

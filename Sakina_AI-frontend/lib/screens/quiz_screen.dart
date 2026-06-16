@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../services/app_state.dart';
 import '../models/metrics.dart';
 import '../widgets/glass_card.dart';
@@ -94,7 +95,7 @@ class _QuizScreenState extends State<QuizScreen> {
       await appState.updateMetrics(request);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Your responses have been saved!')),
+        SnackBar(content: Text(AppLocalizations.of(context).get('responsesSaved'))),
       );
       Navigator.of(context).pop();
       appState.refreshAIData();
@@ -102,7 +103,7 @@ class _QuizScreenState extends State<QuizScreen> {
       if (!mounted) return;
       setState(() => _submitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to save. Please check your connection and try again.')),
+        SnackBar(content: Text(AppLocalizations.of(context).get('failedToSave'))),
       );
     }
   }
@@ -114,11 +115,12 @@ class _QuizScreenState extends State<QuizScreen> {
     final onSurface = Theme.of(context).colorScheme.onSurface;
     final hasLocation = appState.locationPermissionGranted;
     final autoCommute = appState.metricsData?.metrics.commuteHoursPerWeek ?? 0;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text('Weekly Mental Reflection'),
+        title: Text(l10n.get('weeklyMentalReflection')),
         centerTitle: true,
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -133,7 +135,7 @@ class _QuizScreenState extends State<QuizScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Help your digital twin understand your real-world context.',
+              l10n.get('quizDescription'),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: onSurface.withValues(alpha: 0.6),
                 height: 1.4,
@@ -144,8 +146,8 @@ class _QuizScreenState extends State<QuizScreen> {
             _buildSection(
               context: context,
               icon: Icons.directions_car_outlined,
-              title: 'Commute Hours Per Week',
-              subtitle: 'Self-reported estimate — used when location access is unavailable.',
+              title: l10n.get('commuteHoursPerWeek'),
+              subtitle: l10n.get('commuteSubtitle'),
               primary: primary,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,7 +161,7 @@ class _QuizScreenState extends State<QuizScreen> {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              'Auto-detected: ${autoCommute.toStringAsFixed(1)} hrs/week',
+                              '${l10n.get('autoDetected')}: ${autoCommute.toStringAsFixed(1)} ${l10n.get('hrsPerWeek')}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -173,8 +175,8 @@ class _QuizScreenState extends State<QuizScreen> {
                   _buildNumberField(
                     controller: _commuteController,
                     hint: 'e.g. 5.0',
-                    label: 'Hours',
-                    suffix: 'hrs/week',
+                    label: l10n.get('hours'),
+                    suffix: l10n.get('hrsPerWeek'),
                   ),
                 ],
               ),
@@ -185,8 +187,8 @@ class _QuizScreenState extends State<QuizScreen> {
             _buildSection(
               context: context,
               icon: Icons.work_outline,
-              title: 'Employment',
-              subtitle: 'Your current employment status and weekly work hours.',
+              title: l10n.get('employment'),
+              subtitle: l10n.get('employmentSubtitle'),
               primary: primary,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -202,8 +204,8 @@ class _QuizScreenState extends State<QuizScreen> {
                   _buildNumberField(
                     controller: _workHoursController,
                     hint: 'e.g. 15',
-                    label: 'Work hours',
-                    suffix: 'hrs/week',
+                    label: l10n.get('hours'),
+                    suffix: l10n.get('hrsPerWeek'),
                   ),
                 ],
               ),
@@ -214,8 +216,8 @@ class _QuizScreenState extends State<QuizScreen> {
             _buildSection(
               context: context,
               icon: Icons.shield_outlined,
-              title: 'Resilience to Stress',
-              subtitle: 'How well do you handle academic and life pressure? (1 = very low, 5 = very high)',
+              title: l10n.get('resilienceToStress'),
+              subtitle: l10n.get('resilienceSubtitle'),
               primary: primary,
               child: _buildResilienceSlider(primary),
             ),
@@ -225,14 +227,14 @@ class _QuizScreenState extends State<QuizScreen> {
             _buildSection(
               context: context,
               icon: Icons.sports_esports_outlined,
-              title: 'Work Outside School & Employment',
-              subtitle: 'Extracurriculars, hobbies, volunteering, clubs — anything else that takes your time.',
+              title: l10n.get('workOutsideSchool'),
+              subtitle: l10n.get('workOutsideSchoolSubtitle'),
               primary: primary,
               child: _buildNumberField(
                 controller: _extraHoursController,
                 hint: 'e.g. 8',
-                label: 'Hours',
-                suffix: 'hrs/week',
+                label: l10n.get('hours'),
+                suffix: l10n.get('hrsPerWeek'),
               ),
             ),
 
@@ -254,7 +256,7 @@ class _QuizScreenState extends State<QuizScreen> {
                       )
                     : const Icon(Icons.check, size: 22),
                 label: Text(
-                  _submitting ? 'Saving...' : 'Save Responses',
+                  _submitting ? l10n.get('saving') : l10n.get('saveResponses'),
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
                 style: ElevatedButton.styleFrom(
@@ -412,7 +414,8 @@ class _QuizScreenState extends State<QuizScreen> {
 
   Widget _buildResilienceSlider(Color primary) {
     final onSurface = Theme.of(context).colorScheme.onSurface;
-    final labels = ['Very Low', 'Low', 'Moderate', 'High', 'Very High'];
+    final l10n = AppLocalizations.of(context);
+    final labels = [l10n.get('veryLow'), l10n.get('low'), l10n.get('moderate'), l10n.get('high'), l10n.get('veryHigh')];
 
     return Column(
       children: [

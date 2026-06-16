@@ -3,9 +3,9 @@ package org.sakinaai.sakina_ai.auth.dto.request;
 import jakarta.validation.constraints.NotBlank;
 
 public record LoginRequest(
-    @NotBlank(message = "Username is required")
+    @NotBlank(message = "{validation.field.required}")
     String username,
 
-    @NotBlank(message = "Password is required")
+    @NotBlank(message = "{validation.field.required}")
     String password
 ) {}

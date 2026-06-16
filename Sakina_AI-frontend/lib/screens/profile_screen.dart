@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../services/app_state.dart';
 import '../widgets/glass_card.dart';
 import '../main.dart';
@@ -131,6 +132,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
   Widget _buildTopBar(BuildContext context) {
     final onSurface = Theme.of(context).colorScheme.onSurface;
     final primary = Theme.of(context).colorScheme.primary;
+    final l10n = AppLocalizations.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -142,7 +144,9 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
               setState(() => _showMockSettings = !_showMockSettings);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(_showMockSettings ? 'Academic settings unlocked' : 'Academic settings hidden'),
+                  content: Text(_showMockSettings
+                      ? l10n.get('academicSettings')
+                      : 'Academic settings hidden'),
                   duration: const Duration(seconds: 1),
                 ),
               );
@@ -162,23 +166,40 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
           ),
         ),
         Text(
-          'PERSONAL PROFILE',
+          l10n.get('personalProfile'),
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             letterSpacing: 2.5,
             color: onSurface.withValues(alpha: 0.6),
             fontWeight: FontWeight.w600,
           ),
         ),
-        IconButton(
-          icon: Icon(
-            Theme.of(context).brightness == Brightness.dark ? Icons.light_mode : Icons.dark_mode,
-            color: primary,
-            size: 22,
-          ),
-          onPressed: () {
-            final isDark = Theme.of(context).brightness == Brightness.dark;
-            themeNotifier.value = isDark ? ThemeMode.light : ThemeMode.dark;
-          },
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.language, size: 22),
+              color: primary,
+              splashRadius: 18,
+              tooltip: 'Language',
+              onPressed: () {
+                final current = localeNotifier.value;
+                localeNotifier.value = current.languageCode == 'en'
+                    ? const Locale('ar')
+                    : const Locale('en');
+              },
+            ),
+            IconButton(
+              icon: Icon(
+                Theme.of(context).brightness == Brightness.dark ? Icons.light_mode : Icons.dark_mode,
+                color: primary,
+                size: 22,
+              ),
+              onPressed: () {
+                final isDark = Theme.of(context).brightness == Brightness.dark;
+                themeNotifier.value = isDark ? ThemeMode.light : ThemeMode.dark;
+              },
+            ),
+          ],
         ),
       ],
     );
@@ -186,6 +207,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
 
   Widget _buildIdentityHeader(BuildContext context, dynamic user, Color primary) {
     final onSurface = Theme.of(context).colorScheme.onSurface;
+    final l10n = AppLocalizations.of(context);
     final name = user?.name ?? 'User';
     final username = user?.username ?? '';
 
@@ -267,7 +289,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  'Digital Twin Active & Synced',
+                  l10n.get('digitalTwinActive'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(color: primary),
@@ -281,26 +303,27 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
   }
 
   Widget _buildPersonalInfoSection(BuildContext context, dynamic user) {
+    final l10n = AppLocalizations.of(context);
     return GlassCard(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionLabel(context, 'PERSONAL INFORMATION'),
+          _sectionLabel(context, l10n.get('personalInfo')),
           const SizedBox(height: 16),
           Row(
             children: [
-              Expanded(child: _buildInfoField(context, label: 'EMAIL', value: user?.email ?? '—', icon: Icons.email_outlined)),
+              Expanded(child: _buildInfoField(context, label: l10n.get('email'), value: user?.email ?? '—', icon: Icons.email_outlined)),
               const SizedBox(width: 12),
-              Expanded(child: _buildInfoField(context, label: 'SEX', value: user?.sex ?? '—', icon: Icons.people_outline)),
+              Expanded(child: _buildInfoField(context, label: l10n.get('sex'), value: user?.sex ?? '—', icon: Icons.people_outline)),
             ],
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(child: _buildInfoField(context, label: 'BIRTHDATE', value: user?.birthdate ?? '—', icon: Icons.cake_outlined)),
+              Expanded(child: _buildInfoField(context, label: l10n.get('birthdate'), value: user?.birthdate ?? '—', icon: Icons.cake_outlined)),
               const SizedBox(width: 12),
-              Expanded(child: _buildInfoField(context, label: 'ROLE', value: user?.role ?? '—', icon: Icons.badge_outlined)),
+              Expanded(child: _buildInfoField(context, label: l10n.get('role'), value: user?.role ?? '—', icon: Icons.badge_outlined)),
             ],
           ),
         ],
@@ -335,19 +358,20 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     final healthAvail = appState.healthService.isAvailable;
     final screenTimeGranted = appState.screenTimePermissionGranted;
     final locationGranted = appState.locationPermissionGranted;
+    final l10n = AppLocalizations.of(context);
 
     return GlassCard(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionLabel(context, 'PERMISSIONS & SYNC'),
+          _sectionLabel(context, l10n.get('permissions')),
           const SizedBox(height: 16),
           _buildPermRow(
             context,
             icon: Icons.favorite_border,
-            label: 'Health Connect',
-            status: healthAuth ? 'Connected' : healthAvail ? 'Tap to connect' : 'Not available',
+            label: l10n.get('healthConnect'),
+            status: healthAuth ? l10n.get('connected') : healthAvail ? l10n.get('tapToConnect') : l10n.get('notAvailable'),
             statusColor: healthAuth ? primary : healthAvail ? Colors.amber.shade600 : Colors.grey,
             onTap: healthAuth ? null : () async {
               await appState.healthService.checkExistingPermissions();
@@ -373,8 +397,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
           _buildPermRow(
             context,
             icon: Icons.phone_android,
-            label: 'Screen Time',
-            status: screenTimeGranted ? 'Granted' : 'Tap to grant',
+            label: l10n.get('screenTime'),
+            status: screenTimeGranted ? l10n.get('granted') : l10n.get('tapToGrant'),
             statusColor: screenTimeGranted ? primary : Colors.amber.shade600,
             onTap: screenTimeGranted ? null : () async {
               final granted = await appState.screenTimeService.requestUsageAccess();
@@ -390,8 +414,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
           _buildPermRow(
             context,
             icon: Icons.location_on_outlined,
-            label: 'Location (Commute)',
-            status: locationGranted ? 'Granted' : 'Tap to grant',
+            label: l10n.get('location'),
+            status: locationGranted ? l10n.get('granted') : l10n.get('tapToGrant'),
             statusColor: locationGranted ? primary : Colors.amber.shade600,
             onTap: locationGranted ? null : () async {
               final granted = await appState.commuteService.requestPermissions();
@@ -412,7 +436,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
               icon: _isSyncing
                   ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).colorScheme.surface))
                   : const Icon(Icons.sync, size: 20),
-              label: Text(_isSyncing ? 'Syncing...' : 'Sync All Data'),
+              label: Text(_isSyncing ? l10n.get('syncing') : l10n.get('syncAllData')),
               style: ElevatedButton.styleFrom(
                 backgroundColor: primary,
                 foregroundColor: Theme.of(context).colorScheme.surface,
@@ -451,6 +475,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
 
   Widget _buildMockAcademicSettings(BuildContext context, AppState appState, Color primary) {
     final mock = appState.mockAcademic;
+    final l10n = AppLocalizations.of(context);
     return GlassCard(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -460,17 +485,17 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
             children: [
               Icon(Icons.tune, color: Colors.amber.shade600, size: 18),
               const SizedBox(width: 8),
-              Text('ACADEMIC SETTINGS', style: Theme.of(context).textTheme.bodySmall?.copyWith(letterSpacing: 1.5, color: Colors.amber.shade600, fontWeight: FontWeight.bold)),
+              Text(l10n.get('academicSettings'), style: Theme.of(context).textTheme.bodySmall?.copyWith(letterSpacing: 1.5, color: Colors.amber.shade600, fontWeight: FontWeight.bold)),
               const Spacer(),
-              Text('Hidden', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.amber.shade600, fontSize: 10)),
+              Text('HIDDEN', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.amber.shade600, fontSize: 10)),
             ],
           ),
           const SizedBox(height: 16),
-          _buildSliderRow(context, 'Credit Hours', mock.creditHours.toDouble(), 0, 30, (v) { mock.creditHours = v.toInt(); setState(() {}); }),
-          _buildSliderRow(context, 'GPA', mock.gpa, 0, 4, (v) { mock.gpa = double.parse(v.toStringAsFixed(1)); setState(() {}); }),
-          _buildSliderRow(context, 'Blackboard %', mock.blackboardPerformance * 100, 0, 100, (v) { mock.blackboardPerformance = v / 100; setState(() {}); }, display: '${(mock.blackboardPerformance * 100).toInt()}%'),
-          _buildSliderRow(context, 'Absences', mock.absences.toDouble(), 0, 20, (v) { mock.absences = v.toInt(); setState(() {}); }),
-          _buildSliderRow(context, 'Resilience (1-5)', mock.stressResilience.toDouble(), 1, 5, (v) { mock.stressResilience = v.toInt(); setState(() {}); }),
+          _buildSliderRow(context, l10n.get('creditHours'), mock.creditHours.toDouble(), 0, 30, (v) { mock.creditHours = v.toInt(); setState(() {}); }),
+          _buildSliderRow(context, l10n.get('gpa'), mock.gpa, 0, 4, (v) { mock.gpa = double.parse(v.toStringAsFixed(1)); setState(() {}); }),
+          _buildSliderRow(context, l10n.get('blackboardPercent'), mock.blackboardPerformance * 100, 0, 100, (v) { mock.blackboardPerformance = v / 100; setState(() {}); }, display: '${(mock.blackboardPerformance * 100).toInt()}%'),
+          _buildSliderRow(context, l10n.get('absences'), mock.absences.toDouble(), 0, 20, (v) { mock.absences = v.toInt(); setState(() {}); }),
+          _buildSliderRow(context, l10n.get('resilience'), mock.stressResilience.toDouble(), 1, 5, (v) { mock.stressResilience = v.toInt(); setState(() {}); }),
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
@@ -481,7 +506,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Academic data updated!')));
               },
               style: ElevatedButton.styleFrom(backgroundColor: Colors.amber.shade600, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-              child: const Text('Apply Academic Changes', style: TextStyle(fontSize: 13)),
+              child: Text(l10n.get('applyAcademicChanges'), style: const TextStyle(fontSize: 13)),
             ),
           ),
         ],
@@ -513,6 +538,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
   }
 
   Widget _buildMetricsSummary(BuildContext context, dynamic metrics, Color primary) {
+    final l10n = AppLocalizations.of(context);
     return GlassCard(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -520,17 +546,17 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
         children: [
           _sectionLabel(context, 'CURRENT METRICS'),
           const SizedBox(height: 16),
-          _buildMetricRow(context, 'Sleep', '${metrics.sleepDuration.toStringAsFixed(1)}h', '${metrics.sleepQuality.toStringAsFixed(1)}/10 quality'),
+          _buildMetricRow(context, l10n.get('sleepSummary'), '${metrics.sleepDuration.toStringAsFixed(1)}h', '${metrics.sleepQuality.toStringAsFixed(1)}/10 quality'),
           _metricDivider(context),
-          _buildMetricRow(context, 'Heart Rate', '${metrics.heartRateFluctuations.toInt()} BPM', 'Resting average'),
+          _buildMetricRow(context, l10n.get('heartRateSummary'), '${metrics.heartRateFluctuations.toInt()} BPM', 'Resting average'),
           _metricDivider(context),
-          _buildMetricRow(context, 'Activity', '${(metrics.physicalActivity * 100).toInt()}%', 'Normalized level'),
+          _buildMetricRow(context, l10n.get('activitySummary'), '${(metrics.physicalActivity * 100).toInt()}%', 'Normalized level'),
           _metricDivider(context),
-          _buildMetricRow(context, 'Screen Time', '${metrics.screenTime.toStringAsFixed(1)}h/day', '${metrics.negativePhoneUsage.toStringAsFixed(1)}h social'),
+          _buildMetricRow(context, l10n.get('screenTimeSummary'), '${metrics.screenTime.toStringAsFixed(1)}h/day', '${metrics.negativePhoneUsage.toStringAsFixed(1)}h social'),
           _metricDivider(context),
-          _buildMetricRow(context, 'Commute', '${metrics.commuteHoursPerWeek.toStringAsFixed(1)}h/wk', 'Transit time'),
+          _buildMetricRow(context, l10n.get('commuteSummary'), '${metrics.commuteHoursPerWeek.toStringAsFixed(1)}h/wk', 'Transit time'),
           _metricDivider(context),
-          _buildMetricRow(context, 'Resilience', '${metrics.stressResilience}/5', metrics.stressResilience >= 4 ? 'High' : metrics.stressResilience >= 2 ? 'Moderate' : 'Low'),
+          _buildMetricRow(context, l10n.get('resilienceSummary'), '${metrics.stressResilience}/5', metrics.stressResilience >= 4 ? 'High' : metrics.stressResilience >= 2 ? 'Moderate' : 'Low'),
         ],
       ),
     );
@@ -563,22 +589,23 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
 
   Widget _buildAccountSection(BuildContext context, AppState appState) {
     final error = Theme.of(context).colorScheme.error;
+    final l10n = AppLocalizations.of(context);
     return GlassCard(
       padding: const EdgeInsets.all(20),
       child: Column(
         children: [
-          _buildAccountAction(context, Icons.info_outline, 'About Sakina AI', () {}),
+          _buildAccountAction(context, Icons.info_outline, l10n.get('aboutSakinaAI'), () {}),
           _accountDivider(context),
-          _buildAccountAction(context, Icons.logout, 'Sign Out', () async {
+          _buildAccountAction(context, Icons.logout, l10n.get('signOut'), () async {
             final confirmed = await showDialog<bool>(
               context: context,
               builder: (ctx) => AlertDialog(
                 backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                title: Text('Sign Out', style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
-                content: Text('Are you sure?', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7))),
+                title: Text(l10n.get('signOut'), style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
+                content: Text(l10n.get('signOutMessage'), style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7))),
                 actions: [
-                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6)))),
-                  TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Sign Out', style: TextStyle(color: error))),
+                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.get('cancel'), style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6)))),
+                  TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.get('signOut'), style: TextStyle(color: error))),
                 ],
               ),
             );
