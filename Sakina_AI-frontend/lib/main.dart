@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
+import 'package:sakina_app/l10n/app_localizations.dart';
 import 'package:sakina_app/theme/app_theme.dart';
 import 'package:sakina_app/screens/home_screen.dart';
 import 'package:sakina_app/screens/insights_screen.dart';
@@ -11,6 +13,7 @@ import 'package:sakina_app/services/app_state.dart';
 import 'package:sakina_app/widgets/pill_nav_bar.dart';
 
 final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.dark);
+final ValueNotifier<Locale> localeNotifier = ValueNotifier(const Locale('en'));
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,16 +32,32 @@ class SakinaApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider<AppState>(
       create: (_) => AppState(apiClient),
-      child: ValueListenableBuilder<ThemeMode>(
-        valueListenable: themeNotifier,
-        builder: (_, ThemeMode currentMode, child) {
-          return MaterialApp(
-            title: 'Sakina Digital Twin',
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.lightTheme,
-            darkTheme: AppTheme.darkTheme,
-            themeMode: currentMode,
-            home: const _AppEntry(),
+      child: ValueListenableBuilder<Locale>(
+        valueListenable: localeNotifier,
+        builder: (_, Locale locale, child) {
+          return ValueListenableBuilder<ThemeMode>(
+            valueListenable: themeNotifier,
+            builder: (_, ThemeMode currentMode, child) {
+              return MaterialApp(
+                title: 'Sakina Digital Twin',
+                debugShowCheckedModeBanner: false,
+                theme: AppTheme.lightTheme(locale),
+                darkTheme: AppTheme.darkTheme(locale),
+                themeMode: currentMode,
+                locale: locale,
+                localizationsDelegates: const [
+                  AppLocalizationsDelegate(),
+                  GlobalMaterialLocalizations.delegate,
+                  GlobalWidgetsLocalizations.delegate,
+                  GlobalCupertinoLocalizations.delegate,
+                ],
+                supportedLocales: const [
+                  Locale('en'),
+                  Locale('ar'),
+                ],
+                home: const _AppEntry(),
+              );
+            },
           );
         },
       ),
@@ -94,7 +113,7 @@ class _SplashScreen extends StatelessWidget {
             CircularProgressIndicator(color: primary),
             const SizedBox(height: 16),
             Text(
-              'SAKINA AI',
+              AppLocalizations.of(context).get('sakinaAi'),
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 color: primary,
                 fontWeight: FontWeight.bold,

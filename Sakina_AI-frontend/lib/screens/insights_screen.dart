@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import '../l10n/app_localizations.dart';
 import '../services/app_state.dart';
 import '../models/task_item.dart';
 import '../models/metrics.dart';
@@ -140,6 +141,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
     dynamic burnoutRisk,
   ) {
     final error = Theme.of(context).colorScheme.error;
+    final l10n = AppLocalizations.of(context);
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -148,7 +150,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Your Vital Balance',
+              l10n.get('yourVitalBalance'),
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w800,
@@ -157,7 +159,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Insights & Tasks',
+              l10n.get('insightsAndTasks'),
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                 letterSpacing: 1.1,
@@ -183,7 +185,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   ),
                 ),
                 Text(
-                  'BURNOUT\nRISK',
+                  l10n.get('burnoutRisk'),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
@@ -201,6 +203,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   Widget _buildBiometricsHub(BuildContext context, MetricsData? metrics, Color primary) {
     final error = Theme.of(context).colorScheme.error;
+    final l10n = AppLocalizations.of(context);
     final sleepDuration = metrics?.sleepDuration ?? 0;
     final sleepQuality = metrics?.sleepQuality ?? 0;
     final heartRate = metrics?.heartRateFluctuations ?? 0;
@@ -210,7 +213,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'BIOMETRIC STATE',
+          l10n.get('biometricState'),
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             letterSpacing: 1.5,
             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
@@ -226,9 +229,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
             children: [
               _buildBioCard(
                 context,
-                title: 'SLEEP',
+                title: l10n.get('sleep'),
                 value: '${sleepDuration.toStringAsFixed(1)}h',
-                subtitle: 'Quality: ${(sleepQuality * 10).toInt()}%',
+                subtitle: '${l10n.get('sleepQuality')}: ${(sleepQuality * 10).toInt()}%',
                 icon: Icons.nights_stay_outlined,
                 color: sleepDuration < 6 ? error : primary,
                 trendWidget: _buildMockWaveform(sleepDuration < 6 ? error : primary),
@@ -236,9 +239,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
               const SizedBox(width: 15),
               _buildBioCard(
                 context,
-                title: 'HR',
+                title: l10n.get('hr'),
                 value: '${heartRate.toInt()} BPM',
-                subtitle: 'Resting Avg',
+                subtitle: l10n.get('restingAvg'),
                 icon: Icons.monitor_heart_outlined,
                 color: Colors.amber.shade600,
                 trendWidget: _buildMockLineChart(Colors.amber.shade600),
@@ -246,9 +249,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
               const SizedBox(width: 15),
               _buildBioCard(
                 context,
-                title: 'ACTIVITY',
+                title: l10n.get('activity'),
                 value: '${(physicalActivity * 100).toInt()}%',
-                subtitle: 'Normalized',
+                subtitle: l10n.get('normalized'),
                 icon: Icons.timer_outlined,
                 color: primary,
                 trendWidget: Container(
@@ -259,7 +262,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     borderRadius: BorderRadius.circular(2),
                   ),
                   child: FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     widthFactor: physicalActivity.clamp(0.0, 1.0),
                     child: Container(
                       decoration: BoxDecoration(
@@ -368,6 +371,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
   Widget _buildTasksSection(BuildContext context, AppState appState, Color primary) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final tasks = appState.taskItems;
+    final l10n = AppLocalizations.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -380,7 +384,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 Icon(Icons.checklist, color: primary, size: 20),
                 const SizedBox(width: 8),
                 Text(
-                  'TASKS',
+                  l10n.get('tasks'),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     letterSpacing: 1.5,
                     color: primary,
@@ -397,7 +401,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 size: 18,
               ),
               label: Text(
-                _showAddTask ? 'Cancel' : 'Add',
+                _showAddTask ? l10n.get('cancel') : l10n.get('add'),
                 style: TextStyle(color: primary, fontSize: 12),
               ),
               style: TextButton.styleFrom(
@@ -422,6 +426,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
   }
 
   Widget _buildAddTaskInput(BuildContext context, AppState appState, bool isDark, Color primary) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -438,7 +443,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
             controller: _taskController,
             style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
             decoration: InputDecoration(
-              hintText: 'Task title...',
+              hintText: l10n.get('taskTitle'),
               hintStyle: TextStyle(
                 color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
               ),
@@ -468,7 +473,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       Text(
                         _taskDeadline != null
                             ? DateFormat('MMM d, h:mm a').format(_taskDeadline!)
-                            : 'Set deadline',
+                            : l10n.get('setDeadline'),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                         ),
@@ -500,7 +505,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                   ),
-                  child: const Text('Add Task', style: TextStyle(fontSize: 13)),
+                  child: Text(l10n.get('addTask'), style: const TextStyle(fontSize: 13)),
                 ),
               ),
             ],
@@ -516,7 +521,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
       padding: const EdgeInsets.all(20),
       child: Center(
         child: Text(
-          'No tasks yet. Tap "Add" to create one.',
+          AppLocalizations.of(context).get('noTasksYet'),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
           ),
@@ -552,7 +557,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 duration: const Duration(milliseconds: 200),
                 width: 24,
                 height: 24,
-                margin: const EdgeInsets.only(top: 2, right: 16),
+                margin: const EdgeInsetsDirectional.only(top: 2, end: 16),
                 decoration: BoxDecoration(
                   color: task.completed ? primary : Colors.transparent,
                   borderRadius: BorderRadius.circular(6),
@@ -614,7 +619,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                               border: Border.all(color: error.withValues(alpha: 0.3)),
                             ),
                             child: Text(
-                              'Overdue',
+                              AppLocalizations.of(context).get('overdue'),
                               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                 color: error,
                                 fontSize: 10,
@@ -631,29 +636,30 @@ class _InsightsScreenState extends State<InsightsScreen> {
             IconButton(
               onPressed: () {
                 if (task.id != null) {
+                  final l10n = AppLocalizations.of(context);
                   showDialog(
                     context: context,
                     builder: (ctx) => AlertDialog(
                       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
                       title: Text(
-                        'Delete Task',
+                        l10n.get('deleteTask'),
                         style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
                       ),
                       content: Text(
-                        'Delete "${task.title}"?',
+                        '${l10n.get('delete')} "${task.title}"?',
                         style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7)),
                       ),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(ctx),
-                          child: Text('Cancel', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6))),
+                          child: Text(l10n.get('cancel'), style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6))),
                         ),
                         TextButton(
                           onPressed: () {
                             appState.deleteTask(task.id!);
                             Navigator.pop(ctx);
                           },
-                          child: Text('Delete', style: TextStyle(color: error)),
+                          child: Text(l10n.get('delete'), style: TextStyle(color: error)),
                         ),
                       ],
                     ),
@@ -672,6 +678,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
   }
 
   Widget _buildMentalReflection(BuildContext context, Color primary) {
+    final l10n = AppLocalizations.of(context);
     return GlassCard(
       height: 180,
       padding: const EdgeInsets.all(20),
@@ -684,7 +691,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Weekly Mental Reflection',
+                  l10n.get('weeklyMentalReflection'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -697,7 +704,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            '3 quick questions to sync your digital twin with your subjective state.',
+            l10n.get('mentalReflectionDesc'),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
               height: 1.4,
@@ -724,12 +731,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: primary.withValues(alpha: 0.5)),
                   ),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 14),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
                     child: Center(
                       child: Text(
-                        'Start Quiz',
-                        style: TextStyle(
+                        l10n.get('startQuiz'),
+                        style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           letterSpacing: 1.2,
                         ),

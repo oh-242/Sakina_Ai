@@ -14,6 +14,7 @@ public record EnvironmentalInfluenceResponse(
         String category,
         String impact,
         String trend,
-        String severity
+        String severity,
+        String key
     ) {}
 }
