@@ -14,6 +14,7 @@ public record ConflictZoneResponse(
         String category,
         String severity,
         List<String> affectedMetrics,
-        List<String> involvedTasks
+        List<String> involvedTasks,
+        String key
     ) {}
 }

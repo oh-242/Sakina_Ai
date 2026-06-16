@@ -7,12 +7,15 @@ import org.sakinaai.sakina_ai.ai.client.OpenCodeZenClient;
 import org.sakinaai.sakina_ai.ai.dto.response.ConflictZoneResponse;
 import org.sakinaai.sakina_ai.auth.model.UserDetailsImpl;
 import org.sakinaai.sakina_ai.metrics.dto.TaskItem;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -60,13 +63,20 @@ public class ConflictZoneService {
 
         IMPORTANT: Only include zones that actually apply based on the data. Do not
         fabricate issues that don't exist. If no conflicts are found, return empty zones array.
+
+        IMPORTANT: You must return the JSON response with all string values (title, description)
+        written in fluent, natural Arabic. Keep the JSON keys in English. Do NOT translate
+        JSON keys. Category and severity values must remain in English (ACADEMIC, HEALTH,
+        DIGITAL, WORK_LIFE, LOW, MODERATE, HIGH, CRITICAL).
         """;
 
     private final OpenCodeZenClient zenClient;
+    private final MessageSource messageSource;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public ConflictZoneService(OpenCodeZenClient zenClient) {
+    public ConflictZoneService(OpenCodeZenClient zenClient, MessageSource messageSource) {
         this.zenClient = zenClient;
+        this.messageSource = messageSource;
     }
 
     public ConflictZoneResponse analyze(UserDetailsImpl userDetails) {
@@ -86,15 +96,16 @@ public class ConflictZoneService {
     }
 
     private ConflictZoneResponse analyzeWithRules(UserDetailsImpl.MetricsDataHolder m) {
+        Locale locale = LocaleContextHolder.getLocale();
         List<ConflictZoneResponse.ConflictZone> zones = new ArrayList<>();
         List<TaskItem> tasks = m.getTasks() != null ? m.getTasks() : List.of();
 
-        detectSleepVsDeadlines(m, tasks, zones);
-        detectDigitalOverload(m, zones);
-        detectOverlappingDeadlines(tasks, zones);
-        detectNoRecoveryGaps(m, zones);
-        detectAttendanceCrisis(m, zones);
-        detectStressCascade(m, zones);
+        detectSleepVsDeadlines(m, tasks, zones, locale);
+        detectDigitalOverload(m, zones, locale);
+        detectOverlappingDeadlines(tasks, zones, locale);
+        detectNoRecoveryGaps(m, zones, locale);
+        detectAttendanceCrisis(m, zones, locale);
+        detectStressCascade(m, zones, locale);
 
         return new ConflictZoneResponse(zones, LocalDateTime.now());
     }
@@ -108,7 +119,7 @@ public class ConflictZoneService {
     }
 
     private void detectSleepVsDeadlines(UserDetailsImpl.MetricsDataHolder m, List<TaskItem> tasks,
-                                         List<ConflictZoneResponse.ConflictZone> zones) {
+                                         List<ConflictZoneResponse.ConflictZone> zones, Locale locale) {
         if (m.getSleepDuration() >= 6.0) return;
 
         LocalDateTime now = LocalDateTime.now();
@@ -120,39 +131,45 @@ public class ConflictZoneService {
 
         if (urgentTasks.isEmpty()) return;
 
+        String title = messageSource.getMessage("ai.conflict.sleepVsDeadlines.title", null, locale);
+        String description = messageSource.getMessage("ai.conflict.sleepVsDeadlines.description",
+            new Object[]{m.getSleepDuration(), urgentTasks.size()}, locale);
+
         zones.add(new ConflictZoneResponse.ConflictZone(
             UUID.randomUUID().toString(),
-            "Sleep Debt \u00d7 Approaching Project Deadline",
-            "You are averaging only " + m.getSleepDuration() + " hours of sleep while facing " +
-                urgentTasks.size() + " urgent deadline(s) within 3 days. This combination significantly " +
-                "increases cognitive errors and burnout risk.",
+            title,
+            description,
             "HEALTH",
             severity(m.getSleepDuration() < 4 ? 0.85 : 0.6),
             List.of("sleepDuration", "screenTime", "sleepQuality"),
-            urgentTasks
+            urgentTasks,
+            "ai.conflict.sleepVsDeadlines"
         ));
     }
 
     private void detectDigitalOverload(UserDetailsImpl.MetricsDataHolder m,
-                                        List<ConflictZoneResponse.ConflictZone> zones) {
+                                        List<ConflictZoneResponse.ConflictZone> zones, Locale locale) {
         if (m.getScreenTime() <= 10.0) return;
 
         double sev = m.getScreenTime() > 14 ? 0.8 : 0.55;
+        String title = messageSource.getMessage("ai.conflict.digitalOverload.title", null, locale);
+        String description = messageSource.getMessage("ai.conflict.digitalOverload.description",
+            new Object[]{m.getScreenTime(), m.getNegativePhoneUsage()}, locale);
+
         zones.add(new ConflictZoneResponse.ConflictZone(
             UUID.randomUUID().toString(),
-            "Digital Overload",
-            "Screen time is at " + m.getScreenTime() + " hours/day, well above the healthy threshold. " +
-                "Combined with " + m.getNegativePhoneUsage() + " hours of negative phone usage, this creates " +
-                "significant mental fatigue and reduces sleep quality.",
+            title,
+            description,
             "DIGITAL",
             severity(sev),
             List.of("screenTime", "negativePhoneUsage", "sleepQuality"),
-            List.of()
+            List.of(),
+            "ai.conflict.digitalOverload"
         ));
     }
 
     private void detectOverlappingDeadlines(List<TaskItem> tasks,
-                                             List<ConflictZoneResponse.ConflictZone> zones) {
+                                             List<ConflictZoneResponse.ConflictZone> zones, Locale locale) {
         List<TaskItem> active = tasks.stream()
             .filter(t -> !t.completed() && t.deadline() != null)
             .toList();
@@ -173,67 +190,82 @@ public class ConflictZoneService {
 
         if (overlappingIds.isEmpty()) return;
 
+        String title = messageSource.getMessage("ai.conflict.overlappingDeadlines.title", null, locale);
+        String description = messageSource.getMessage("ai.conflict.overlappingDeadlines.description",
+            new Object[]{overlappingIds.size()}, locale);
+
         zones.add(new ConflictZoneResponse.ConflictZone(
             UUID.randomUUID().toString(),
-            "Overlapping Deadlines",
-            overlappingIds.size() + " tasks have deadlines within 48 hours of each other. " +
-                "This scheduling conflict creates unnecessary stress and reduces the quality of work across all tasks.",
+            title,
+            description,
             "ACADEMIC",
             severity(overlappingIds.size() >= 3 ? 0.75 : 0.5),
             List.of("creditHours", "absences", "gpa"),
-            overlappingIds
+            overlappingIds,
+            "ai.conflict.overlappingDeadlines"
         ));
     }
 
     private void detectNoRecoveryGaps(UserDetailsImpl.MetricsDataHolder m,
-                                       List<ConflictZoneResponse.ConflictZone> zones) {
+                                       List<ConflictZoneResponse.ConflictZone> zones, Locale locale) {
         double dailyLoad = m.getWorkHoursOutsideSchool() + m.getCommuteHoursPerWeek() / 7.0 + m.getCreditHours() * 2.0;
 
         if (dailyLoad <= 16.0) return;
 
         double sev = dailyLoad > 24 ? 0.85 : 0.55;
+        String title = messageSource.getMessage("ai.conflict.noRecoveryGaps.title", null, locale);
+        String description = messageSource.getMessage("ai.conflict.noRecoveryGaps.description",
+            new Object[]{String.format("%.1f", dailyLoad)}, locale);
+
         zones.add(new ConflictZoneResponse.ConflictZone(
             UUID.randomUUID().toString(),
-            "No Recovery Gaps",
-            "Your daily load factor is " + String.format("%.1f", dailyLoad) + " (work + commute + academic), " +
-                "leaving insufficient time for rest and recovery. Without recovery gaps, stress accumulates and " +
-                "leads to diminished cognitive performance.",
+            title,
+            description,
             "WORK_LIFE",
             severity(sev),
             List.of("workHoursOutsideSchool", "commuteHoursPerWeek", "creditHours", "sleepDuration", "physicalActivity"),
-            List.of()
+            List.of(),
+            "ai.conflict.noRecoveryGaps"
         ));
     }
 
     private void detectAttendanceCrisis(UserDetailsImpl.MetricsDataHolder m,
-                                         List<ConflictZoneResponse.ConflictZone> zones) {
+                                         List<ConflictZoneResponse.ConflictZone> zones, Locale locale) {
         if (m.getAbsences() <= 5 || m.getGpa() >= 2.5) return;
+
+        String title = messageSource.getMessage("ai.conflict.attendanceCrisis.title", null, locale);
+        String description = messageSource.getMessage("ai.conflict.attendanceCrisis.description",
+            new Object[]{m.getAbsences(), m.getGpa()}, locale);
 
         zones.add(new ConflictZoneResponse.ConflictZone(
             UUID.randomUUID().toString(),
-            "Attendance Crisis",
-            "You have " + m.getAbsences() + " absences combined with a GPA of " + m.getGpa() + ". " +
-                "This pattern often signals disengagement or overwhelming external pressures.",
+            title,
+            description,
             "ACADEMIC",
             severity(m.getAbsences() > 10 ? 0.9 : 0.6),
             List.of("absences", "gpa", "blackboardPerformance"),
-            List.of()
+            List.of(),
+            "ai.conflict.attendanceCrisis"
         ));
     }
 
     private void detectStressCascade(UserDetailsImpl.MetricsDataHolder m,
-                                      List<ConflictZoneResponse.ConflictZone> zones) {
+                                      List<ConflictZoneResponse.ConflictZone> zones, Locale locale) {
         if (m.getHeartRateFluctuations() <= 80.0 || m.getSleepQuality() >= 4.0) return;
+
+        String title = messageSource.getMessage("ai.conflict.stressCascade.title", null, locale);
+        String description = messageSource.getMessage("ai.conflict.stressCascade.description",
+            new Object[]{m.getHeartRateFluctuations(), m.getSleepQuality()}, locale);
 
         zones.add(new ConflictZoneResponse.ConflictZone(
             UUID.randomUUID().toString(),
-            "Stress Cascade",
-            "High heart rate fluctuations (" + m.getHeartRateFluctuations() + ") combined with poor sleep quality (" +
-                m.getSleepQuality() + "/10) indicate your body is in a sustained stress state that prevents proper recovery.",
+            title,
+            description,
             "HEALTH",
             severity(0.75),
             List.of("heartRateFluctuations", "sleepQuality", "sleepDuration", "stressResilience"),
-            List.of()
+            List.of(),
+            "ai.conflict.stressCascade"
         ));
     }
 

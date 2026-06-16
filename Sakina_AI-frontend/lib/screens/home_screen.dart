@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../services/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass_card.dart';
@@ -44,6 +45,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     final burnoutRisk = appState.burnoutRisk;
     final metrics = appState.metricsData?.metrics;
     final tasks = appState.taskItems;
+    final l10n = AppLocalizations.of(context);
 
     final stressLevel = burnoutRisk?.riskScore ?? 0.0;
     final stressColor = _getStressColor(context, stressLevel);
@@ -67,7 +69,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'SAKINA',
+                    l10n.get('sakina'),
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w800,
@@ -75,7 +77,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                   ),
                   Expanded(
                     child: Text(
-                      'DIGITAL TWIN HOME',
+                      l10n.get('digitalTwinHome'),
                       textAlign: TextAlign.end,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
@@ -111,11 +113,11 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                               color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                               size: 24),
                           const Spacer(),
-                          Text('BIOMETRICS',
+                          Text(l10n.get('biometrics'),
                               style: Theme.of(context).textTheme.bodySmall?.copyWith(letterSpacing: 1.2)),
                           const SizedBox(height: 4),
                           Text(
-                            '${heartRate.toInt()} bpm, ${sleepDuration.toStringAsFixed(1)}h sleep',
+                            '${heartRate.toInt()} ${l10n.get('bpm')}, ${sleepDuration.toStringAsFixed(1)}${l10n.get('hSleep')}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.bodyMedium
@@ -137,11 +139,11 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                               color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                               size: 24),
                           const Spacer(),
-                          Text('WORKLOAD',
+                          Text(l10n.get('workload'),
                               style: Theme.of(context).textTheme.bodySmall?.copyWith(letterSpacing: 1.2)),
                           const SizedBox(height: 4),
                           Text(
-                            '$activeTaskCount Active Task${activeTaskCount == 1 ? '' : 's'}',
+                            '$activeTaskCount ${activeTaskCount == 1 ? l10n.get('activeTask') : l10n.get('activeTasks')}',
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
                           ),
@@ -268,7 +270,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                             ),
                           ),
                           Text(
-                            'BURNOUT',
+                            l10n.get('burnout'),
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: stressColor,
                               letterSpacing: 3,
@@ -276,7 +278,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                             ),
                           ),
                           Text(
-                            'RISK',
+                            l10n.get('risk'),
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: stressColor,
                               letterSpacing: 2,
@@ -305,11 +307,11 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                               color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                               size: 24),
                           const Spacer(),
-                          Text('SCREEN TIME',
+                          Text(l10n.get('screenTime'),
                               style: Theme.of(context).textTheme.bodySmall?.copyWith(letterSpacing: 1.2)),
                           const SizedBox(height: 4),
                           Text(
-                            '${screenTime.toStringAsFixed(1)}h / day',
+                            '${screenTime.toStringAsFixed(1)}${l10n.get('hPerDay')}',
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
                           ),
@@ -329,11 +331,11 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                               color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                               size: 24),
                           const Spacer(),
-                          Text('MOOD',
+                          Text(l10n.get('mood'),
                               style: Theme.of(context).textTheme.bodySmall?.copyWith(letterSpacing: 1.2)),
                           const SizedBox(height: 4),
                           Text(
-                            resilience >= 4 ? 'Resilient' : resilience >= 2 ? 'Steady' : 'Fragile',
+                            resilience >= 4 ? l10n.get('resilient') : resilience >= 2 ? l10n.get('steady') : l10n.get('fragile'),
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
                           ),

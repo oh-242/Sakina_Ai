@@ -20,7 +20,7 @@ class PillNavBar extends StatelessWidget {
     final shadowColor = isDark ? Colors.black.withValues(alpha: 0.3) : Colors.black.withValues(alpha: 0.05);
 
     return Container(
-      margin: const EdgeInsets.only(left: 20, right: 20, bottom: 30),
+      margin: const EdgeInsetsDirectional.only(start: 20, end: 20, bottom: 30),
       height: 70,
       decoration: BoxDecoration(
         color: navBgColor,

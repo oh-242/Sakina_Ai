@@ -33,7 +33,7 @@ org.sakinaai.sakina_ai/
 │   ├── config/              # ZenProperties (@ConfigurationProperties), AIConfig
 │   └── dto/response/        # BurnoutRiskResponse, ConflictZoneResponse, etc.
 └── common/
-    ├── config/              # SecurityConfig, DataSeeder
+    ├── config/              # SecurityConfig, DataSeeder, I18nConfig
     ├── exception/           # GlobalExceptionHandler
     └── dto/                 # ErrorResponse
 ```
@@ -42,10 +42,11 @@ org.sakinaai.sakina_ai/
 
 ## Database
 
-- **Default**: H2 in-memory (no env vars needed). Driver and dialect auto-selected.
+- **Default**: H2 in-memory (no env vars needed). Driver and dialect set in `application.properties` defaults.
 - **Production**: MySQL via env vars: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DRIVER`, `HIBERNATE_DIALECT`.
 - H2 is `runtime` scope; mysql-connector-j is also `runtime` scope.
 - `spring.jpa.hibernate.ddl-auto=update` in all environments.
+- H2 JDBC URLs must NOT include `CHARACTER_SET` (MySQL-only). UTF-8 is handled via Hikari data-source properties and `spring.http.encoding`.
 
 ---
 
@@ -97,7 +98,7 @@ No API key required.
 
 ### DI Pattern for AI Services
 
-AI services use **explicit constructor injection** (not `@RequiredArgsConstructor`) because they instantiate a local `ObjectMapper` for prompt serialization:
+AI services use **explicit constructor injection** (not `@RequiredArgsConstructor`) because they instantiate a local `ObjectMapper` for prompt serialization and may inject `MessageSource` for i18n:
 
 ```java
 private final ObjectMapper objectMapper = new ObjectMapper();
@@ -114,8 +115,7 @@ private final ObjectMapper objectMapper = new ObjectMapper();
 
 ### Testing
 
-- JUnit 5 + AssertJ + Mockito
-- Given-When-Then comment convention
+- JUnit 5 + Mockito (via `spring-boot-starter-test`)
 - H2 in-memory DB (`src/test/resources/application-test.properties`)
 - Surefire config: `-javaagent:${org.mockito:mockito-core:jar}`
 
@@ -137,3 +137,33 @@ The `springdoc-openapi-starter-webmvc-ui` dependency is **fully commented out** 
 
 - AES-256-GCM via `EncryptionUtil`. Password-derived key, never stored.
 - The AI module does NOT touch encryption — it reads plaintext from the session cache.
+
+---
+
+## Internationalization (i18n)
+
+### Arabic Language Support
+
+The application supports bilingual output (English + Arabic) via Spring's `MessageSource`:
+
+- **Message bundles**: `src/main/resources/messages.properties` (English fallback) and `messages_ar.properties` (Arabic).
+- **Locale resolution**: `AcceptHeaderLocaleResolver` reads the `Accept-Language` HTTP header. Fallback locale is `en`. A `LocaleChangeInterceptor` also allows overriding locale via `?lang=ar` query parameter.
+- **Config class**: `org.sakinaai.sakina_ai.common.config.I18nConfig`
+- **Validation messages**: All Jakarta validation annotations in DTO records use message keys (e.g., `{validation.field.required}`). These resolve from the message bundles based on the request locale.
+- **Error messages**: `GlobalExceptionHandler` resolves all error messages (`Invalid username or password`, `Validation failed`, etc.) from `MessageSource` using `LocaleContextHolder.getLocale()`.
+
+### AI Arabic Output
+
+AI service system prompts instruct the Minimax model to return JSON with Arabic string values (titles, descriptions, insights) while keeping JSON keys and enum values (category, severity, priority) in English.
+
+Deterministic fallback methods in all AI services (`analyzeWithRules`, `generateWithRules`, `calculate`) resolve text from `MessageSource` via `LocaleContextHolder.getLocale()`, providing bilingual fallback text.
+
+### Conflict/Influence Response DTOs
+
+`ConflictZoneResponse.ConflictZone` and `EnvironmentalInfluenceResponse.EnvironmentalInfluence` records have an optional `key` field used internally for mapping zones to recommendation templates. This field is `null` for AI-generated responses and populated by deterministic fallback methods.
+
+### UTF-8 Encoding
+
+- Database connections: `spring.datasource.hikari.data-source-properties.characterEncoding=UTF-8`. For H2, UTF-8 is native — do NOT add `CHARACTER_SET` to H2 JDBC URLs (MySQL-only).
+- HTTP: `spring.http.encoding.charset=UTF-8` with `force=true`.
+- Message bundles read with `UTF-8` encoding via `ReloadableResourceBundleMessageSource.setDefaultEncoding("UTF-8")`.

@@ -2,6 +2,7 @@ import 'dart:math';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../services/app_state.dart';
 import '../models/conflict_zone.dart' as api;
 import '../models/environmental_influence.dart' as api;
@@ -185,6 +186,7 @@ class _RadarScreenState extends State<RadarScreen> with TickerProviderStateMixin
   }
 
   Widget _buildHeader(BuildContext context, Color primary) {
+    final l10n = AppLocalizations.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -192,7 +194,7 @@ class _RadarScreenState extends State<RadarScreen> with TickerProviderStateMixin
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Predictive Radar',
+              l10n.get('predictiveRadar'),
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w800,
@@ -201,7 +203,7 @@ class _RadarScreenState extends State<RadarScreen> with TickerProviderStateMixin
             ),
             const SizedBox(height: 4),
             Text(
-              '72-Hour Forward Scan',
+              l10n.get('hourForwardScan'),
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: primary,
                 letterSpacing: 1.1,
@@ -232,6 +234,7 @@ class _RadarScreenState extends State<RadarScreen> with TickerProviderStateMixin
     final surface = Theme.of(context).colorScheme.onSurface;
     final error = Theme.of(context).colorScheme.error;
     final amber = Colors.amber.shade600;
+    final textDir = Directionality.of(context);
 
     return AnimatedBuilder(
       animation: Listenable.merge([_scanController, _pulseController]),
@@ -249,6 +252,7 @@ class _RadarScreenState extends State<RadarScreen> with TickerProviderStateMixin
                 onSurfaceColor: surface,
                 errorColor: error,
                 amberColor: amber,
+                textDirection: textDir,
               ),
             ),
           ),
@@ -258,13 +262,14 @@ class _RadarScreenState extends State<RadarScreen> with TickerProviderStateMixin
   }
 
   Widget _buildConflictTimeline(BuildContext context, List<RadarConflictPoint> conflicts) {
+    final l10n = AppLocalizations.of(context);
     if (conflicts.isEmpty) {
       return GlassCard(
         height: 100,
         padding: const EdgeInsets.all(20),
         child: Center(
           child: Text(
-            'Submit your metrics to see conflict predictions.',
+            l10n.get('submitMetricsForPredictions'),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
             ),
@@ -277,7 +282,7 @@ class _RadarScreenState extends State<RadarScreen> with TickerProviderStateMixin
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'CONFLICT TIMELINE',
+          l10n.get('conflictTimeline'),
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             letterSpacing: 1.5,
             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
@@ -364,12 +369,13 @@ class _RadarScreenState extends State<RadarScreen> with TickerProviderStateMixin
 
   Widget _buildEnvironmentalScan(BuildContext context, List<UiEnvironmentalRisk> risks) {
     if (risks.isEmpty) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'ENVIRONMENTAL SCAN',
+          l10n.get('environmentalScan'),
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             letterSpacing: 1.5,
             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
@@ -431,6 +437,7 @@ class _RadarScreenState extends State<RadarScreen> with TickerProviderStateMixin
   }
 
   Widget _buildSafePathSummary(BuildContext context, api.RecommendationResponse recs, Color primary) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -439,7 +446,7 @@ class _RadarScreenState extends State<RadarScreen> with TickerProviderStateMixin
             Icon(Icons.route_outlined, color: primary, size: 20),
             const SizedBox(width: 8),
             Text(
-              'AI RECOMMENDATIONS',
+              l10n.get('aiRecommendations'),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 letterSpacing: 1.5,
                 color: primary,
@@ -556,6 +563,7 @@ class RadarPainter extends CustomPainter {
   final Color onSurfaceColor;
   final Color errorColor;
   final Color amberColor;
+  final TextDirection textDirection;
 
   RadarPainter({
     required this.sweepAngle,
@@ -565,6 +573,7 @@ class RadarPainter extends CustomPainter {
     required this.onSurfaceColor,
     required this.errorColor,
     required this.amberColor,
+    required this.textDirection,
   });
 
   @override
@@ -690,7 +699,9 @@ class RadarPainter extends CustomPainter {
       );
       final textPainter = TextPainter(
         text: textSpan,
-        textDirection: ui.TextDirection.ltr,
+        textDirection: textDirection == TextDirection.rtl
+            ? ui.TextDirection.rtl
+            : ui.TextDirection.ltr,
       )..layout();
       textPainter.paint(
         canvas,
@@ -705,6 +716,7 @@ class RadarPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant RadarPainter oldDelegate) {
     return oldDelegate.sweepAngle != sweepAngle ||
-        oldDelegate.pulseValue != pulseValue;
+        oldDelegate.pulseValue != pulseValue ||
+        oldDelegate.textDirection != textDirection;
   }
 }
